@@ -75,6 +75,7 @@ model Hospital {
   createdAt              DateTime       @default(now()) @db.Timestamptz(3)
   sessions               Session[]
   users                  User[]
+  lastPatientNumber      Int            @default(0)
   patients               Patient[]
   doctors                Doctor[]
   appointments           Appointment[]
@@ -126,26 +127,29 @@ model Session {
 }
 
 model Patient {
-  id               String        @id @default(uuid()) @db.Uuid
-  hospitalId       String        @db.Uuid
-  hospital         Hospital      @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
-  createdAt        DateTime      @default(now()) @db.Timestamptz(3)
-  updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
-  uhid             String
-  fullName         String
-  dateOfBirth      DateTime      @db.Date
-  gender           String
-  phone            String
-  address          String?
-  emergencyContact String?
-  appointments     Appointment[]
-  admissions       Admission[]
-  bills            Bill[]
+  id                   String        @id @default(uuid()) @db.Uuid
+  hospitalId           String        @db.Uuid
+  hospital             Hospital      @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  createdAt            DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime      @updatedAt @db.Timestamptz(3)
+  uhid                 String
+  fullName             String
+  dateOfBirth          DateTime      @db.Date
+  gender               String
+  phone                String
+  address              String?
+  emergencyContact     String?
+  emergencyContactName String?
+  archivedAt           DateTime?     @db.Timestamptz(3)
+  appointments         Appointment[]
+  admissions           Admission[]
+  bills                Bill[]
 
   @@unique([hospitalId, uhid])
   @@unique([hospitalId, id])
   @@index([hospitalId, phone])
   @@index([hospitalId, fullName])
+  @@index([hospitalId, archivedAt, createdAt, id])
 }
 
 model Doctor {

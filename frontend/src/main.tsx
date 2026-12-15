@@ -22,10 +22,12 @@ import { StaffAccess } from "./StaffAccess";
 import { AuthProvider, Protected, useSession } from "./auth";
 import { Assigned } from "./Assigned";
 import type { Destination } from "./navigation";
+const Patients = lazy(() => import("./patients/Patients"));
 const Users = lazy(() => import("./Users").then((m) => ({ default: m.Users })));
 function Module({ page }: { page: Destination }) {
   const { user } = useSession();
   if (page.path === "/dashboard") return <Dashboard />;
+  if (page.path === "/patients") return <Patients />;
   if (page.path === "/users") return <Users />;
   if (
     user.role === "DOCTOR" &&

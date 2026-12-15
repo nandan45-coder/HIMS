@@ -65,6 +65,33 @@ async function seed() {
         phone: "0000000000",
       },
     });
+    const examples = [
+      ["Naina Mehta", "1987-04-17", "Female"],
+      ["Aditya Rao", "2001-11-02", "Male"],
+      ["Ishani Das", "1976-02-19", "Female"],
+      ["Samir Joshi", "1995-07-21", "Male"],
+      ["Riya Kapoor", "2008-09-28", "Female"],
+      ["Kiran Shah", "1964-01-04", "Other"],
+      ["Divya Menon", "1999-05-15", "Female"],
+      ["Rishi Verma", "1982-12-13", "Male"],
+      ["Sana Khan", "1992-06-08", "Female"],
+      ["Nikhil Bose", "1959-08-12", "Male"],
+      ["Ananya Patel", "2004-03-22", "Female"],
+    ] as const;
+    await tx.patient.createMany({
+      data: examples.map(([fullName, birth, gender], i) => ({
+        hospitalId,
+        uhid: "DEMO-" + String(i + 2).padStart(3, "0"),
+        fullName,
+        dateOfBirth: new Date(birth),
+        gender,
+        phone: "+120255501" + String(10 + i),
+        address: i + 1 + " Example Lane, Demo City",
+        emergencyContactName: "Sample contact",
+        emergencyContact: "+120255501" + String(50 + i),
+      })),
+      skipDuplicates: true,
+    });
     const doctorId = "112c06a3-4d08-462f-b99b-9848f827ed84";
     await tx.doctor.upsert({
       where: { id: "112c06a3-4d08-462f-b99b-9848f827ed84", hospitalId },
@@ -95,7 +122,7 @@ async function seed() {
     }
   });
   console.log(
-    "Fictional demo hospital, patient, doctor, ward, two beds and six staff accounts ready.",
+    "Fictional demo hospital, patients, doctor, ward, two beds and six staff accounts ready.",
   );
 }
 try {

@@ -1,3 +1,4 @@
+import { patientPaths } from "../patients/openapi.js";
 import { staffPaths } from "../auth/openapi.js";
 import { cookie } from "../auth/access.js";
 export const openapi = {
@@ -15,6 +16,7 @@ export const openapi = {
   servers: [{ url: "/api/v1" }],
   paths: {
     ...staffPaths,
+    ...patientPaths,
     "/health": {
       get: {
         summary: "Check API and demo database readiness",

@@ -32,6 +32,7 @@ services:
     ports:
       - "127.0.0.1:4000:4000"
     volumes:
+      - ./shared:/app/shared:ro
       - ./backend/src:/app/backend/src:ro
       - ./backend/prisma:/app/backend/prisma:ro
     healthcheck:
@@ -59,6 +60,7 @@ services:
     ports:
       - "127.0.0.1:5173:5173"
     volumes:
+      - ./shared:/app/shared:ro
       - ./frontend/src:/app/frontend/src:ro
       - ./frontend/index.html:/app/frontend/index.html:ro
     healthcheck:

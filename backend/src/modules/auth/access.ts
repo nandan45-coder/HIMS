@@ -19,6 +19,8 @@ if (production && !origins[0]?.startsWith("https://"))
 const grants = {
   ADMIN: [
     "patients.manage",
+    "patients.archive",
+    "patients.history",
     "appointments.manage",
     "doctors.manage",
     "consultations.manage",

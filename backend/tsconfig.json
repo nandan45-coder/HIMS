@@ -6,7 +6,7 @@
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "rootDir": ".",
+    "rootDir": "..",
     "outDir": "dist",
     "types": ["node"],
     "noUncheckedIndexedAccess": true

@@ -48,9 +48,11 @@ export function canVisit(session: Session, path: string) {
 }
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  existingId?: string;
+  constructor(status: number, message: string, existingId?: string) {
     super(message);
     this.status = status;
+    this.existingId = existingId;
   }
 }
 async function request(
@@ -77,6 +79,7 @@ async function request(
     throw new ApiError(
       response.status,
       payload.error?.message ?? "The request failed.",
+      payload.error?.existingId,
     );
   return payload.data as unknown;
 }

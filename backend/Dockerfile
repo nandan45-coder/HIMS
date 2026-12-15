@@ -7,5 +7,6 @@ COPY --chown=node:node package*.json ./
 COPY --chown=node:node backend/package.json backend/
 COPY --chown=node:node frontend/package.json frontend/
 RUN npm ci --workspace backend --no-audit --no-fund
+COPY --chown=node:node shared shared
 COPY --chown=node:node backend backend
 CMD ["sh","-c","npm run generate && npm run migrate && npm run seed && exec npm run dev:api"]

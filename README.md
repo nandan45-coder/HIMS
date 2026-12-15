@@ -1,6 +1,6 @@
 # HIMS · local development foundation
 
-This repository contains the first three stages of a hospital information management assessment. Use fictional data only. The application is for evaluation and must never be used for clinical decisions.
+This repository contains the first four stages of a hospital information management assessment. Use fictional data only. The application is for evaluation and must never be used for clinical decisions.
 
 Open the [dashboard](http://127.0.0.1:5173/dashboard) to explore the staff workspace. The [system status](http://127.0.0.1:5173/status) page checks the React app, Express API and database every minute and when you press Refresh. [Swagger UI](http://127.0.0.1:4000/api/v1/docs/) documents the API.
 
@@ -31,6 +31,16 @@ Press Ctrl+K or Cmd+K for page search. Use the arrow keys and Enter to navigate 
 
 The navigation registry lives in `frontend/src/navigation.ts`. Shared components under `frontend/src/components` use Tailwind, Radix primitives and the shadcn/ui component pattern. `ui.tsx` provides buttons, fields, date and time controls, selects, cards, badges, alerts, skeletons, empty states, tabs, forms and pagination. `patterns.tsx` provides the page header, filter bar and typed data table. `overlays.tsx` provides dialogs, drawers, confirmations and toast feedback.
 
+## Patient management
+
+1. Sign in as Admin or Reception and open [Patients](http://127.0.0.1:5173/patients). Search by name, phone or UHID. Try `DEMO-001`, change the gender or status filter and page through results.
+2. Select **Register patient**. Enter a fictional full name, birth date, gender and phone. Phone numbers take 7 to 15 digits. Address, emergency contact name and contact phone are optional. The form calculates age from the birth date.
+3. Save and check the new profile. Refresh to verify persistence. Edit a field and save again. The UHID stays the same. A matching name, date of birth and phone will lead to the existing record, including archived records.
+4. Review appointments and admissions. Admin can also read consultations, bills, payments and discharge history. History tabs show only saved records linked to this patient. The schedule preview does not populate them.
+5. As Admin, confirm **Archive**, then use the Archived filter to find the patient and **Restore** to return them to the active list. Open appointments and admissions block archiving.
+
+The API uses the signed-in hospital for every request under `/api/v1/patients`. PostgreSQL serializes registrations per hospital. The counter, new patient and audit entry commit together. New UHIDs start at `PAT-000001` on a fresh database. Gaps are expected after automated tests. Future booking and admission operations must reference the existing patient ID and hospital ID.
+
 ## Quick start
 
 Use Docker Desktop in Linux container mode (or Docker Engine with Compose v2), Node.js 22.19+ and npm. Run commands in the repository root. Ports 5173, 4000 and 5433 must be free. First builds need access to Docker Hub, Debian packages and npm.
@@ -50,6 +60,12 @@ Invoke-RestMethod http://127.0.0.1:4000/api/v1/health | ConvertTo-Json
 ```
 
 Set `$env:COMPOSE_ENV_FILES` again in each new terminal before using Compose. The running containers mount the source directly from this repository. Only the local password and host-side test tools need a writable directory.
+
+For subsequent starts from **Command Prompt** in the same project folder, use the existing environment file directly.
+
+```bat
+docker compose --env-file "%LOCALAPPDATA%\HIMS-dev\.env" up -d --wait
+```
 
 ### Standard writable checkout
 
@@ -71,13 +87,16 @@ Setup creates a random PostgreSQL password and demo account key from `.env.examp
 
 ## Application structure
 
-| Directory                    | Responsibility                                                                                                        |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `frontend/src`               | React Router, responsive status page, Tailwind, Lucide, reduced-motion support and Zod validation of health responses |
-| `backend/src/modules/health` | Versioned readiness endpoint and OpenAPI document                                                                     |
-| `backend/src`                | Express setup, request IDs and logs, safe JSON errors, environment validation and Prisma connection                   |
-| `backend/prisma`             | Relational schema, reviewed SQL migration and repeatable seed                                                         |
-| `backend/tests`, `e2e`       | Vitest integration checks and Playwright browser tests                                                                |
+| Directory                      | Responsibility                                                                                                        |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `frontend/src`                 | React Router, responsive status page, Tailwind, Lucide, reduced-motion support and Zod validation of health responses |
+| `frontend/src/patients`        | Directory, profile, register and edit forms                                                                           |
+| `shared/patients.ts`           | Patient validation and response types shared by the API and UI                                                        |
+| `backend/src/modules/patients` | Patient routes, role checks, history queries and OpenAPI definitions                                                  |
+| `backend/src/modules/health`   | Versioned readiness endpoint and OpenAPI document                                                                     |
+| `backend/src`                  | Express setup, request IDs and logs, safe JSON errors, environment validation and Prisma connection                   |
+| `backend/prisma`               | Relational schema, reviewed SQL migration and repeatable seed                                                         |
+| `backend/tests`, `e2e`         | Vitest integration checks and Playwright browser tests                                                                |
 
 The Vite server proxies `/api` to Express. A successful `GET /api/v1/health` queries the hospital with slug `demo` and returns HTTP 200.
 
@@ -95,7 +114,7 @@ A missing demo hospital or failed database connection returns HTTP 503 with erro
 
 ## Database design
 
-The seed adds one fictional hospital, a patient with UHID `DEMO-001`, a doctor, a ward and two beds. Repeating it preserves existing records. It also seeds six fictional staff accounts using Argon2id password hashes. It creates no clinical notes or payment activity.
+The seed adds one fictional hospital, 12 fictional patients with UHIDs `DEMO-001` through `DEMO-012`, a doctor, a ward and two beds. Repeating it preserves existing records. It also seeds six fictional staff accounts using Argon2id password hashes. It creates no clinical notes or payment activity.
 
 Hospital-owned rows use `hospitalId` and composite foreign keys to prevent cross-hospital references. The consultation references its appointment, which identifies the patient and doctor. A bill may stand alone or reference an admission for that same patient. Amounts use PostgreSQL decimals.
 
@@ -133,6 +152,6 @@ Use `npm run format` to apply Prettier. For host-side development in a writable 
 
 ## Scope
 
-This stage supplies a responsive staff workspace preview, local status page, API and database foundation. Patient management screens, scheduling operations, billing, payment verification, discharge and production deployment are future stages. The database constraints alone do not authorize access or implement those workflows. The local Compose setup automatically seeds fictional records and is unsuitable for production.
+This stage includes the staff workspace, authentication, user administration, patient management, local status page, API and database. Booking, consultation entry, admissions, billing, payment verification, discharge and production deployment are future stages. The database constraints alone do not authorize access or implement those workflows. The local Compose setup automatically seeds fictional records and is unsuitable for production.
 
 The foundation was developed with OpenAI Codex. Dependencies and versions are recorded in the npm manifests and lockfile.
