@@ -1,0 +1,71 @@
+@import "tailwindcss";
+@theme {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --color-ink: #102c49;
+  --color-muted: #546a80;
+  --color-sea: #087b73;
+  --color-navy: #102b46;
+  --color-line: #e1e8ef;
+  --shadow-card: 0 2px 4px rgb(16 44 73 / 0.035);
+}
+body {
+  background: #f5f8fb;
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+}
+:where(button, select):not(:disabled) {
+  cursor: pointer;
+}
+:focus-visible:not(main) {
+  outline: 3px solid #15978e;
+  outline-offset: 4px;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.985);
+  }
+}
+@keyframes slide {
+  from {
+    transform: translateX(var(--slide-from));
+  }
+}
+.overlay {
+  animation: appear 140ms ease-out;
+}
+.panel,
+.popup {
+  animation: pop 160ms ease-out;
+}
+.panel[data-side] {
+  animation: slide 190ms ease-out;
+  --slide-from: 100%;
+}
+.panel[data-side="left"] {
+  --slide-from: -100%;
+}
+.panel[data-state="closed"],
+.overlay[data-state="closed"],
+.popup[data-state="closed"] {
+  animation: none;
+}
+@media (max-width: 639px) {
+  input,
+  select {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

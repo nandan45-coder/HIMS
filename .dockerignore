@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/.env*
+**/DEMO-LOGINS.md
+**/*.key
+**/*.pem
+**/coverage
+.git
+backend/generated
+test-results
+playwright-report

@@ -1,0 +1,76 @@
+name: hims
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: hims
+      POSTGRES_DB: hims
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run npm run setup first}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hims -d hims"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run npm run setup first}
+      DEMO_ACCOUNT_KEY: ${DEMO_ACCOUNT_KEY:?Run npm run setup first}
+      DB_HOST: db
+      DB_PORT: "5432"
+      HOST: 0.0.0.0
+    ports:
+      - "127.0.0.1:4000:4000"
+    volumes:
+      - ./backend/src:/app/backend/src:ro
+      - ./backend/prisma:/app/backend/prisma:ro
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4000/api/v1/health').then(r=>process.exit(r.ok?0:1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      API_TARGET: http://backend:4000
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./frontend/src:/app/frontend/src:ro
+      - ./frontend/index.html:/app/frontend/index.html:ro
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:5173/').then(r=>process.exit(r.ok?0:1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+volumes:
+  postgres_data:

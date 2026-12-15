@@ -1,0 +1,8 @@
+node_modules
+dist
+coverage
+backend/generated
+backend/prisma/migrations
+package-lock.json
+test-results
+playwright-report

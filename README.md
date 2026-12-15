@@ -1,0 +1,138 @@
+# HIMS · local development foundation
+
+This repository contains the first three stages of a hospital information management assessment. Use fictional data only. The application is for evaluation and must never be used for clinical decisions.
+
+Open the [dashboard](http://127.0.0.1:5173/dashboard) to explore the staff workspace. The [system status](http://127.0.0.1:5173/status) page checks the React app, Express API and database every minute and when you press Refresh. [Swagger UI](http://127.0.0.1:4000/api/v1/docs/) documents the API.
+
+## Sign-in and private evaluation instructions
+
+Open [staff login](http://127.0.0.1:5173/login). Run the setup command below once per machine, including when upgrading from the interface preview. It preserves the existing PostgreSQL password and generates a private `DEMO-LOGINS.md` next to the active `.env`. On the protected Windows setup that file is in `%LOCALAPPDATA%\HIMS-dev`. Use the account row for the role you want to test. Keep both files private. Never include them in a public repository, screen recording or image.
+
+Each role has a distinct generated demo password. Reseeding preserves existing roles, account status and password changes. The private instructions contain the initial credentials only. If changed, use the current password or ask a different administrator to reset it. Test suites assume the original seeded identities and passwords in an isolated local demo database.
+
+| Role      | Access in this stage                                                                  | Permissions reserved for upcoming workflows                             |
+| --------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| ADMIN     | All sections, staff management and demo schedule                                      | All administration, hospital operations and audited discharge overrides |
+| RECEPTION | Patients, appointment preview and doctor directory                                    | Registration and appointment management                                 |
+| DOCTOR    | Read-only appointments and consultations assigned to the linked active doctor profile | Recording assigned visits                                               |
+| NURSE     | Admissions and beds section                                                           | Inpatient assistance                                                    |
+| BILLING   | Billing and payments section                                                          | Invoices and payment verification                                       |
+| LAB       | Account and empty workspace only                                                      | No lab record access until a lab module exists                          |
+
+All roles can sign out and change their own password. Hospital access is fixed on the server using `HOSPITAL_SLUG` (default `demo`). The server reads the staff role and active flag for every protected request and returns the allowed permissions for page navigation. Public endpoints include system health and API documentation. A doctor account without a linked profile has an empty assigned list. The seed links the demo doctor. Profile management is a future module.
+
+- `/users` supports search, creation, role changes, deactivation, reactivation and administrator-confirmed password resets. Self-administration is blocked. A temporary password is shown once. Share it privately. The recipient must replace it via `/change-password` before using other protected endpoints.
+- The dashboard and general appointment schedule use clearly labeled fictional preview data. Doctor lists read the database. Unfinished modules and notifications retain placeholders.
+- Sessions expire after eight hours. PostgreSQL stores a digest of the random session ID. The browser uses an HttpOnly, SameSite=Strict cookie. Mutations require JSON and the `X-HIMS-Request` header set to `1`. Authenticated writes additionally require `X-CSRF-Token` from the current session. See Swagger for endpoint details. Sign-out revokes the current session. Password, role and activation changes revoke all sessions for that account.
+- Authentication attempts, denied permissions, staff administration and password changes write to `AuditLog`. Failed sign-in limits are in memory per API process and IP. Use a shared limiter and configure trusted proxies explicitly before scaling out.
+- For production, exclude the demo seed and local Compose configuration. Set `NODE_ENV=production`, an HTTPS `APP_ORIGIN` and the appropriate tenant slug. Production requires Secure cookies and rejects unchanged demo passwords. Provision separate staff accounts, remove demo accounts and data, rotate secrets and review deployment security before any real use.
+
+Press Ctrl+K or Cmd+K for page search. Use the arrow keys and Enter to navigate results, and Escape to dismiss an overlay. The desktop sidebar remembers its collapsed state on this browser. Below 1024px the menu opens as a drawer.
+
+The navigation registry lives in `frontend/src/navigation.ts`. Shared components under `frontend/src/components` use Tailwind, Radix primitives and the shadcn/ui component pattern. `ui.tsx` provides buttons, fields, date and time controls, selects, cards, badges, alerts, skeletons, empty states, tabs, forms and pagination. `patterns.tsx` provides the page header, filter bar and typed data table. `overlays.tsx` provides dialogs, drawers, confirmations and toast feedback.
+
+## Quick start
+
+Use Docker Desktop in Linux container mode (or Docker Engine with Compose v2), Node.js 22.19+ and npm. Run commands in the repository root. Ports 5173, 4000 and 5433 must be free. First builds need access to Docker Hub, Debian packages and npm.
+
+### Windows with a protected Documents or OneDrive folder
+
+Use this option on the original development machine. PowerShell can run the app without installing dependencies in the protected folder. Keep the same environment file for the lifetime of the database volume.
+
+```powershell
+Set-Location "$HOME\OneDrive\Documents\ChatGPT\HMS"
+$runtime = Join-Path $env:LOCALAPPDATA 'HIMS-dev'
+npm run setup -- "$runtime"
+$env:COMPOSE_ENV_FILES = Join-Path $runtime '.env'
+docker compose up --build -d --wait
+docker compose ps
+Invoke-RestMethod http://127.0.0.1:4000/api/v1/health | ConvertTo-Json
+```
+
+Set `$env:COMPOSE_ENV_FILES` again in each new terminal before using Compose. The running containers mount the source directly from this repository. Only the local password and host-side test tools need a writable directory.
+
+### Standard writable checkout
+
+Use this option on a new machine. Choose one setup path per database.
+
+```sh
+npm run setup
+docker compose up --build -d --wait
+docker compose ps
+curl http://127.0.0.1:4000/api/v1/health
+```
+
+Setup creates a random PostgreSQL password and demo account key from `.env.example` and preserves an existing file. Never commit the actual file. Compose binds all exposed ports to the loopback interface. PostgreSQL 17 persists in the named `hims_postgres_data` volume. The backend generates the Prisma client, applies migrations and runs the idempotent local seed before starting Express. The frontend starts once the API is ready.
+
+- View logs with `docker compose logs --tail 60 backend frontend db`.
+- Stop with `docker compose stop`. Restart with `docker compose up -d --wait`. Avoid the volume removal flag if you want to keep the data.
+- Rebuild after changing packages or Dockerfiles. For schema or seed changes, add the migration first, then use `docker compose restart backend`.
+- Check migrations with `docker compose exec backend npm exec -w backend -- prisma migrate status`.
+
+## Application structure
+
+| Directory                    | Responsibility                                                                                                        |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `frontend/src`               | React Router, responsive status page, Tailwind, Lucide, reduced-motion support and Zod validation of health responses |
+| `backend/src/modules/health` | Versioned readiness endpoint and OpenAPI document                                                                     |
+| `backend/src`                | Express setup, request IDs and logs, safe JSON errors, environment validation and Prisma connection                   |
+| `backend/prisma`             | Relational schema, reviewed SQL migration and repeatable seed                                                         |
+| `backend/tests`, `e2e`       | Vitest integration checks and Playwright browser tests                                                                |
+
+The Vite server proxies `/api` to Express. A successful `GET /api/v1/health` queries the hospital with slug `demo` and returns HTTP 200.
+
+```json
+{
+  "data": {
+    "status": "ok",
+    "database": "connected",
+    "hospital": "Willowbrook Demo Hospital"
+  }
+}
+```
+
+A missing demo hospital or failed database connection returns HTTP 503 with error code `DATABASE_UNAVAILABLE`. Unknown routes use HTTP 404. The raw [OpenAPI document](http://127.0.0.1:4000/api/v1/openapi.json) is also available through the Vite proxy.
+
+## Database design
+
+The seed adds one fictional hospital, a patient with UHID `DEMO-001`, a doctor, a ward and two beds. Repeating it preserves existing records. It also seeds six fictional staff accounts using Argon2id password hashes. It creates no clinical notes or payment activity.
+
+Hospital-owned rows use `hospitalId` and composite foreign keys to prevent cross-hospital references. The consultation references its appointment, which identifies the patient and doctor. A bill may stand alone or reference an admission for that same patient. Amounts use PostgreSQL decimals.
+
+- UHIDs, canonical lowercase staff emails, bill numbers and non-null uppercase payment references are unique within a hospital. Bed numbers are unique within a ward. UPI requires a reference.
+- The SQL migration includes partial unique indexes for active bed and patient assignments. A PostgreSQL `btree_gist` exclusion constraint prevents overlapping active appointments while allowing adjacent time slots. Preserve these custom constraints in future migrations.
+- Use `npm run migrate` to apply checked-in migrations. To author a change against the local development database use `npm exec -w backend -- prisma migrate dev --name describe_change`, inspect the SQL and run `npm run generate`. Avoid schema push because it cannot reproduce the custom SQL guards.
+
+## Development and tests
+
+Start Compose first. The API integration tests use the local seeded PostgreSQL database. Constraint cases create temporary records in transactions and roll them back. Playwright tests use the live stack and simulate failures only for the error cases.
+
+In a protected Windows checkout, make a writable copy for host-side checks. Run the following from the source root after each set of edits. These commands copy the project files without credentials or dependency directories from the repository. The external `.env` created above is reused.
+
+```powershell
+$runtime = Join-Path $env:LOCALAPPDATA 'HIMS-dev'
+Get-ChildItem -Force | Where-Object Name -NotIn '.git','.env','node_modules','test-results','playwright-report' | Copy-Item -Destination $runtime -Recurse -Force
+Set-Location $runtime
+$env:PLAYWRIGHT_CHANNEL = 'msedge'
+```
+
+In a standard checkout stay in the root. To use Playwright's bundled Chromium, run `npx playwright install chromium` after installing dependencies. This is optional when using the installed Edge channel above.
+
+```sh
+npm ci
+npm run generate
+npm run format:check
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run test:e2e
+```
+
+Use `npm run format` to apply Prettier. For host-side development in a writable checkout, stop the containerized app with `docker compose stop backend frontend`, leave PostgreSQL up, and run `npm run migrate` and `npm run seed`. Then run `npm run dev:api` and `npm run dev:web` in separate terminals. The host API connects to 127.0.0.1 on port 5433 by default.
+
+## Scope
+
+This stage supplies a responsive staff workspace preview, local status page, API and database foundation. Patient management screens, scheduling operations, billing, payment verification, discharge and production deployment are future stages. The database constraints alone do not authorize access or implement those workflows. The local Compose setup automatically seeds fictional records and is unsuitable for production.
+
+The foundation was developed with OpenAI Codex. Dependencies and versions are recorded in the npm manifests and lockfile.

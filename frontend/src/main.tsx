@@ -1,0 +1,111 @@
+import { StrictMode, useEffect, lazy, Suspense } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  BrowserRouter,
+  Outlet,
+  Routes,
+  Route,
+  Link,
+  Navigate,
+  useLocation,
+} from "react-router";
+import { MotionConfig } from "framer-motion";
+
+import { Skeleton } from "./components/ui";
+import { Dashboard } from "./preview/Dashboard";
+import { Schedule } from "./preview/Schedule";
+import { modules, destinations } from "./navigation";
+import "@fontsource-variable/inter";
+import "./styles.css";
+import { Placeholder } from "./Pages";
+import { StaffAccess } from "./StaffAccess";
+import { AuthProvider, Protected, useSession } from "./auth";
+import { Assigned } from "./Assigned";
+import type { Destination } from "./navigation";
+const Users = lazy(() => import("./Users").then((m) => ({ default: m.Users })));
+function Module({ page }: { page: Destination }) {
+  const { user } = useSession();
+  if (page.path === "/dashboard") return <Dashboard />;
+  if (page.path === "/users") return <Users />;
+  if (
+    user.role === "DOCTOR" &&
+    ["/appointments", "/consultations"].includes(page.path)
+  )
+    return <Assigned path={page.path} key={page.path} />;
+  if (page.path === "/appointments") return <Schedule full />;
+  return <Placeholder page={page} />;
+}
+const Shell = lazy(() => import("./Shell").then((m) => ({ default: m.Shell })));
+const StatusPage = lazy(() =>
+  import("./StatusPage").then((m) => ({ default: m.StatusPage })),
+);
+function PageTitle() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    document.title =
+      (destinations.find((d) => d.path === pathname)?.title ?? "HIMS") +
+      " · HIMS";
+  }, [pathname]);
+  return null;
+}
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <MotionConfig reducedMotion="user">
+      <BrowserRouter>
+        <PageTitle />
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              aria-label="Loading workspace"
+              className="mx-auto max-w-5xl p-8"
+            >
+              <Skeleton className="mb-8 h-12 w-1/2" />
+              <Skeleton className="h-44" />
+            </div>
+          }
+        >
+          <Routes>
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route
+              element={
+                <AuthProvider>
+                  <Outlet />
+                </AuthProvider>
+              }
+            >
+              <Route path="/login" element={<StaffAccess />} />
+              <Route element={<Protected />}>
+                <Route
+                  path="/change-password"
+                  element={<StaffAccess change />}
+                />
+                <Route element={<Shell />}>
+                  {modules.map((page) => (
+                    <Route
+                      key={page.path}
+                      path={page.path}
+                      element={<Module page={page} />}
+                    />
+                  ))}
+                </Route>
+              </Route>
+            </Route>
+            <Route path="/status" element={<StatusPage />} />
+            <Route
+              path="*"
+              element={
+                <main className="p-12 text-center">
+                  <h1 className="mb-4 text-2xl font-bold">Page not found</h1>
+                  <Link className="underline" to="/dashboard">
+                    Return to dashboard
+                  </Link>
+                </main>
+              }
+            />
+          </Routes>
+        </Suspense>
+      </BrowserRouter>
+    </MotionConfig>
+  </StrictMode>,
+);
