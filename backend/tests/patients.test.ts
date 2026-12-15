@@ -205,7 +205,6 @@ it("reads all six histories, limits Reception and preserves history after archiv
       hospitalId,
       patientId,
       doctorId,
-      bedId,
       department: "Test",
       reason: "Example",
     },
@@ -213,7 +212,7 @@ it("reads all six histories, limits Reception and preserves history after archiv
   await archive().expect(409);
   await db.admission.update({
     where: { id: admissionId },
-    data: { status: "DISCHARGED" },
+    data: { bedId },
   });
   await db.discharge.create({
     data: {

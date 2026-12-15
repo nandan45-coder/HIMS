@@ -1,6 +1,6 @@
 # HIMS · local development foundation
 
-This repository contains the first six stages of a hospital information management assessment. Use fictional data only. The application is for evaluation and must never be used for clinical decisions.
+This repository contains the first seven stages of a hospital information management assessment. Use fictional data only. The application is for evaluation and must never be used for clinical decisions.
 
 Open the [dashboard](http://127.0.0.1:5173/dashboard) to explore the staff workspace. The [system status](http://127.0.0.1:5173/status) page checks the React app, Express API and database every minute and when you press Refresh. [Swagger UI](http://127.0.0.1:4000/api/v1/docs/) documents the API.
 
@@ -12,10 +12,10 @@ Each role has a distinct generated demo password. Reseeding preserves existing r
 
 | Role      | Access in this stage                                                     | Permissions reserved for upcoming workflows                             |
 | --------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| ADMIN     | Staff, patients, doctors, outpatient scheduling and consultations        | All administration, hospital operations and audited discharge overrides |
+| ADMIN     | Staff, patients, doctors, OPD, consultations, admissions and wards       | All administration, hospital operations and audited discharge overrides |
 | RECEPTION | Patients, live appointments and read-only doctor directory               | Further front-desk workflows                                            |
 | DOCTOR    | Assigned visits, consultation drafts, completion and printable summaries | Future clinical workflows                                               |
-| NURSE     | Admissions and beds section                                              | Inpatient assistance                                                    |
+| NURSE     | Inpatients, bed allocation and cleaning                                  | Inpatient assistance                                                    |
 | BILLING   | Billing and payments section                                             | Invoices and payment verification                                       |
 | LAB       | Account and empty workspace only                                         | No lab record access until a lab module exists                          |
 
@@ -39,7 +39,7 @@ The navigation registry lives in `frontend/src/navigation.ts`. Shared components
 4. Review appointments and admissions. Admin can also read consultations, bills, payments and discharge history. History tabs show only saved records linked to this patient. Appointments booked in the live schedule appear in the patient history.
 5. As Admin, confirm **Archive**, then use the Archived filter to find the patient and **Restore** to return them to the active list. Open appointments and admissions block archiving.
 
-The API uses the signed-in hospital for every request under `/api/v1/patients`. PostgreSQL serializes registrations per hospital. The counter, new patient and audit entry commit together. New UHIDs start at `PAT-000001` on a fresh database. Gaps are expected after automated tests. Booking references the existing patient ID and hospital ID. Future admission operations must do the same.
+The API uses the signed-in hospital for every request under `/api/v1/patients`. PostgreSQL serializes registrations per hospital. The counter, new patient and audit entry commit together. New UHIDs start at `PAT-000001` on a fresh database. Gaps are expected after automated tests. Appointments and admissions reference the existing patient ID and hospital ID.
 
 ## Doctors and outpatient appointments
 
@@ -60,6 +60,15 @@ Each doctor uses one recurring shift across selected weekdays and a fixed slot l
 5. Choose **Complete visit** and confirm **Save and complete**. The summary is read-only. Open it again from Completed, the appointment drawer or the Admin patient history. **Print summary** opens the browser print dialog for the record alone. All displayed times are IST.
 
 The API at `/api/v1/consultations` resolves the patient and doctor through the appointment. The server locks the appointment and checks the revision to prevent duplicate or stale writes. Final notes, visit status and audit entries commit together. Staff IDs distinguish the original author from the last editor. Earlier records with no known author remain unattributed. The seed intentionally leaves the queue empty until check-in.
+
+## Inpatient admissions and beds
+
+1. As Admin, open [Admissions & Beds](http://127.0.0.1:5173/admissions). Under **Wards**, add or edit a ward. Add a numbered bed with a type, optional room and initial status. Deactivating a ward hides it from the board and blocks new assignments. An occupied ward must stay active.
+2. Select **Admit patient** from this workspace or an active patient profile. Choose an existing fictional patient, the admission date and time in IST, department, attending doctor and reason. Confirm the admission. It appears under **Inpatients** with **Awaiting bed** status.
+3. As Admin or Nurse, select an available bed in the admission details or use **Allocate bed** on the bed board and choose a waiting patient. Confirm the allocation. Search by UHID or filter the board by status, ward or bed type. Admin can review the assignment in the patient profile under **Admissions**.
+4. Admin and Nurse can move unoccupied beds between Available and Cleaning. Only Admin can move beds into or out of Maintenance. No manual action can release an occupied bed.
+
+The API under `/api/v1/admissions` scopes all operations to the signed-in hospital. Row locks, partial unique indexes and database triggers keep the bed assignment and occupancy in one transaction. A finalized `Discharge` record closes the admission and releases the bed in that transaction. A rollback leaves the bed occupied. The discharge screen and financial checks belong to later stages. Until then use fictional records for testing and expect assigned beds to remain occupied.
 
 ## Quick start
 
@@ -172,6 +181,6 @@ Use `npm run format` to apply Prettier. For host-side development in a writable 
 
 ## Scope
 
-This stage includes the staff workspace, authentication, user administration, patient management, doctor profiles, OPD scheduling, consultation records, local status page, API and database. Admissions, billing, payment verification, discharge and production deployment are future stages. The database constraints alone do not authorize access or implement those workflows. The local Compose setup automatically seeds fictional records and is unsuitable for production.
+This stage includes the staff workspace, authentication, user administration, patient management, doctor profiles, OPD scheduling, consultation records, inpatient admissions, wards, beds, local status page, API and database. Billing, payment verification, the discharge workflow and production deployment are future stages. The database constraints alone do not authorize access or implement those workflows. The local Compose setup automatically seeds fictional records and is unsuitable for production.
 
 The foundation was developed with OpenAI Codex. Dependencies and versions are recorded in the npm manifests and lockfile.

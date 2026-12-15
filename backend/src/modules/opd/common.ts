@@ -32,7 +32,8 @@ export const search = z
 export function audit(
   tx: Prisma.TransactionClient,
   user: Staff,
-  entityType: "Doctor" | "Appointment" | "Consultation",
+  entityType:
+    "Doctor" | "Appointment" | "Consultation" | "Ward" | "Bed" | "Admission",
   entityId: string,
   action: string,
   metadata?: Prisma.InputJsonObject,

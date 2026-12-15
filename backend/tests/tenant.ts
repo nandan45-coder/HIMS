@@ -12,6 +12,7 @@ const tokens = {
   ADMIN: randomBytes(32).toString("base64url"),
   RECEPTION: randomBytes(32).toString("base64url"),
   DOCTOR: randomBytes(32).toString("base64url"),
+  NURSE: randomBytes(32).toString("base64url"),
   LAB: randomBytes(32).toString("base64url"),
 };
 export function headers(role: keyof typeof tokens = "ADMIN") {

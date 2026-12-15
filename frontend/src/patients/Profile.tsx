@@ -236,6 +236,11 @@ export function Profile({ id }: { id: string }) {
                   </Link>
                 </Button>
               )}
+              {!p.archivedAt && permissions.includes("admissions.manage") && (
+                <Button asChild variant="outline">
+                  <Link to={"/admissions?admit=" + p.id}>Admit patient</Link>
+                </Button>
+              )}
               {permissions.includes("patients.archive") && (
                 <Button
                   variant="outline"

@@ -7,6 +7,14 @@ const currency = new Intl.NumberFormat("en-IN", {
 });
 const money = (amount: { toString(): string }) =>
   currency.format(Number(amount.toString()));
+const stamp = (d?: Date | null) =>
+  d
+    ? d.toLocaleString("en-GB", {
+        timeZone: "Asia/Kolkata",
+        dateStyle: "medium",
+        timeStyle: "short",
+      }) + " IST"
+    : null;
 const doctor = { select: { name: true } };
 function details(...fields: [string, string | null][]): HistoryRow["details"] {
   return fields.filter((field): field is [string, string] => !!field[1]);
@@ -79,10 +87,20 @@ export async function getHistory(
         select: {
           id: true,
           admittedAt: true,
+          allocatedAt: true,
+          wardAtAllocation: true,
+          discharge: { select: { dischargedAt: true } },
           status: true,
           department: true,
           doctor,
-          bed: { select: { number: true, ward: { select: { name: true } } } },
+          bed: {
+            select: {
+              number: true,
+              type: true,
+              room: true,
+              ward: { select: { name: true } },
+            },
+          },
         },
       });
       return rows.map((r) => ({
@@ -92,7 +110,16 @@ export async function getHistory(
         status: r.status,
         details: details(
           ["Attending doctor", r.doctor.name],
-          ["Ward and bed", r.bed.ward.name + " · " + r.bed.number],
+          [
+            "Ward and bed",
+            r.bed
+              ? (r.wardAtAllocation ?? r.bed.ward.name) + " · " + r.bed.number
+              : "Awaiting bed",
+          ],
+          ["Bed type", r.bed?.type ?? null],
+          ["Room", r.bed?.room ?? null],
+          ["Allocated", stamp(r.allocatedAt)],
+          ["Released", stamp(r.discharge?.dischargedAt)],
         ),
       }));
     }

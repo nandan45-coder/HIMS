@@ -1,5 +1,6 @@
 import { consultationPaths } from "../consultations/openapi.js";
 import { opdPaths } from "../opd/openapi.js";
+import { ipdPaths } from "../ipd/openapi.js";
 import { patientPaths } from "../patients/openapi.js";
 import { staffPaths } from "../auth/openapi.js";
 import { cookie } from "../auth/access.js";
@@ -19,6 +20,7 @@ export const openapi = {
   paths: {
     ...staffPaths,
     ...patientPaths,
+    ...ipdPaths,
     ...opdPaths,
     ...consultationPaths,
     "/health": {

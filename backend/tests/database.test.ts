@@ -134,13 +134,16 @@ it("prevents two active admissions for the same bed", () =>
       hospitalId,
       patientId,
       doctorId,
-      bedId,
       department: "Test",
       reason: "Test",
     };
-    await tx.admission.create({ data });
+    const first = await tx.admission.create({ data });
+    const second = await tx.admission.create({
+      data: { ...data, patientId: other.id },
+    });
+    await tx.admission.update({ where: { id: first.id }, data: { bedId } });
     await expect(
-      tx.admission.create({ data: { ...data, patientId: other.id } }),
+      tx.admission.update({ where: { id: second.id }, data: { bedId } }),
     ).rejects.toMatchObject({ code: "P2002" });
   }));
 it("allows adjacent appointments and rejects overlapping active slots", () =>

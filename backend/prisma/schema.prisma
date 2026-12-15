@@ -231,6 +231,7 @@ model Ward {
   createdAt  DateTime @default(now()) @db.Timestamptz(3)
   updatedAt  DateTime @updatedAt @db.Timestamptz(3)
   name       String
+  active     Boolean  @default(true)
   beds       Bed[]
 
   @@unique([hospitalId, name])
@@ -246,6 +247,7 @@ model Bed {
   wardId     String      @db.Uuid
   ward       Ward        @relation(fields: [hospitalId, wardId], references: [hospitalId, id], onDelete: Restrict)
   number     String
+  type       String      @default("Standard")
   room       String?
   status     BedStatus   @default(AVAILABLE)
   admissions Admission[]
@@ -256,23 +258,25 @@ model Bed {
 }
 
 model Admission {
-  id         String          @id @default(uuid()) @db.Uuid
-  hospitalId String          @db.Uuid
-  hospital   Hospital        @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
-  createdAt  DateTime        @default(now()) @db.Timestamptz(3)
-  updatedAt  DateTime        @updatedAt @db.Timestamptz(3)
-  patientId  String          @db.Uuid
-  patient    Patient         @relation(fields: [hospitalId, patientId], references: [hospitalId, id], onDelete: Restrict)
-  doctorId   String          @db.Uuid
-  doctor     Doctor          @relation(fields: [hospitalId, doctorId], references: [hospitalId, id], onDelete: Restrict)
-  bedId      String          @db.Uuid
-  bed        Bed             @relation(fields: [hospitalId, bedId], references: [hospitalId, id], onDelete: Restrict)
-  department String
-  reason     String
-  admittedAt DateTime        @default(now()) @db.Timestamptz(3)
-  status     AdmissionStatus @default(ADMITTED)
-  bills      Bill[]
-  discharge  Discharge?
+  id               String          @id @default(uuid()) @db.Uuid
+  hospitalId       String          @db.Uuid
+  hospital         Hospital        @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  createdAt        DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime        @updatedAt @db.Timestamptz(3)
+  patientId        String          @db.Uuid
+  patient          Patient         @relation(fields: [hospitalId, patientId], references: [hospitalId, id], onDelete: Restrict)
+  doctorId         String          @db.Uuid
+  doctor           Doctor          @relation(fields: [hospitalId, doctorId], references: [hospitalId, id], onDelete: Restrict)
+  allocatedAt      DateTime?       @db.Timestamptz(3)
+  wardAtAllocation String?
+  bedId            String?         @db.Uuid
+  bed              Bed?            @relation(fields: [hospitalId, bedId], references: [hospitalId, id], onDelete: Restrict)
+  department       String
+  reason           String
+  admittedAt       DateTime        @default(now()) @db.Timestamptz(3)
+  status           AdmissionStatus @default(ADMITTED)
+  bills            Bill[]
+  discharge        Discharge?
 
   @@unique([hospitalId, patientId, id])
   @@unique([hospitalId, id])

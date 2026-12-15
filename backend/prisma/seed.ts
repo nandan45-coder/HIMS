@@ -41,18 +41,18 @@ async function seed() {
       create: { slug: "demo", name: "Willowbrook Demo Hospital" },
     });
     const hospitalId = hospital.id;
-    const ward = await tx.ward.upsert({
-      where: { hospitalId_name: { hospitalId, name: "Demo Ward" } },
-      create: { hospitalId, name: "Demo Ward" },
-      update: {},
-    });
-    for (const number of ["A-01", "A-02"]) {
-      await tx.bed.upsert({
-        where: {
-          hospitalId_wardId_number: { hospitalId, wardId: ward.id, number },
-        },
-        update: {},
-        create: { hospitalId, wardId: ward.id, number, room: "A" },
+    // Bootstrap only empty installations. Preserve renamed or inactive wards.
+    if ((await tx.ward.count({ where: { hospitalId } })) === 0) {
+      const ward = await tx.ward.create({
+        data: { hospitalId, name: "Demo Ward" },
+      });
+      await tx.bed.createMany({
+        data: ["A-01", "A-02"].map((number) => ({
+          hospitalId,
+          wardId: ward.id,
+          number,
+          room: "A",
+        })),
       });
     }
     await tx.patient.upsert({
