@@ -163,6 +163,7 @@ model Doctor {
   name         String
   department   String
   specialty    String
+  email        String?
   phone        String?
   availability Json?
   active       Boolean       @default(true)
@@ -184,6 +185,7 @@ model Appointment {
   doctorId     String            @db.Uuid
   patient      Patient           @relation(fields: [hospitalId, patientId], references: [hospitalId, id], onDelete: Restrict)
   doctor       Doctor            @relation(fields: [hospitalId, doctorId], references: [hospitalId, id], onDelete: Restrict)
+  department   String?
   startsAt     DateTime          @db.Timestamptz(3)
   endsAt       DateTime          @db.Timestamptz(3)
   reason       String?
@@ -191,6 +193,7 @@ model Appointment {
   consultation Consultation?
 
   @@unique([hospitalId, id])
+  @@index([hospitalId, startsAt])
   @@index([hospitalId, doctorId, startsAt])
   @@index([hospitalId, patientId, startsAt])
 }

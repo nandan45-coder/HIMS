@@ -5,6 +5,8 @@ import swaggerUi from "swagger-ui-express";
 import { healthRouter, checkDatabase } from "./modules/health/health.js";
 import { authRouter } from "./modules/auth/routes.js";
 import { usersRouter } from "./modules/users/routes.js";
+import { doctorsRouter } from "./modules/opd/doctors.js";
+import { appointmentsRouter } from "./modules/opd/appointments.js";
 import { patientsRouter } from "./modules/patients/routes.js";
 import { assignedRouter } from "./modules/auth/assigned.js";
 import { openapi } from "./modules/health/openapi.js";
@@ -44,6 +46,8 @@ export function createApp(check = checkDatabase) {
   app.use(express.json({ limit: "100kb" }));
   app.use("/api/v1", healthRouter(check));
   app.use("/api/v1/auth", authRouter);
+  app.use("/api/v1/doctors", doctorsRouter);
+  app.use("/api/v1/appointments", appointmentsRouter);
   app.use("/api/v1/patients", patientsRouter);
   app.use("/api/v1/users", usersRouter);
   app.use("/api/v1/assigned", assignedRouter);

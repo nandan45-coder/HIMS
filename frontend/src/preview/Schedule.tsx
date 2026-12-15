@@ -1,29 +1,17 @@
 import { useState } from "react";
-import { CalendarDays, ChevronRight, RotateCcw, Search } from "lucide-react";
+import { CalendarDays, ChevronRight } from "lucide-react";
 import {
   Badge,
   Button,
   Card,
   cn,
-  DateInput,
   EmptyState,
-  Field,
-  FormLayout,
-  Input,
   Select,
-  Tabs,
-  TimeInput,
+  Pagination,
 } from "../components/ui";
-import { DataTable, FilterBar, PageHeader } from "../components/patterns";
-import { ConfirmDialog, Drawer, useToast } from "../components/overlays";
-import { Pagination } from "../components/ui";
-import {
-  formatTime,
-  localDate,
-  statusTones,
-  visits,
-  type Visit,
-} from "./fixtures";
+import { DataTable } from "../components/patterns";
+import { Drawer } from "../components/overlays";
+import { formatTime, statusTones, visits, type Visit } from "./fixtures";
 
 const colors = [
   "bg-[#d8efec] text-teal-800",
@@ -190,39 +178,18 @@ function ScheduleTable({
     </div>
   );
 }
-export function Schedule({ full = false }: { full?: boolean }) {
-  const today = localDate(new Date());
-  const [query, setQuery] = useState("");
+export function Schedule() {
   const [status, setStatus] = useState("");
-  const [date, setDate] = useState(today);
-  const [time, setTime] = useState("");
-  const [tab, setTab] = useState("all");
   const [page, setPage] = useState(1);
-  const [confirm, setConfirm] = useState(false);
-  const toast = useToast();
-  const dirty = !!(query || status || date !== today || time || tab !== "all");
   function reset() {
-    setQuery("");
     setStatus("");
-    setDate(today);
-    setTime("");
     setPage(1);
-    setTab("all");
-    toast("Schedule filters cleared");
   }
-  const rows = visits.filter(
-    (v) =>
-      date === today &&
-      (!status || v.status === status) &&
-      v.time >= time &&
-      [v.name, v.doctor, v.department].some((text) =>
-        text.toLowerCase().includes(query.trim().toLowerCase()),
-      ),
-  );
+  const rows = visits.filter((v) => !status || v.status === status);
   const select = (
     <Select
       aria-label="Filter by status"
-      className={cn("text-[13px]", !full && "min-h-9 px-2 pr-7 text-[13px]!")}
+      className="min-h-9 px-2 pr-7 text-[13px]!"
       value={status}
       onChange={(e) => {
         setStatus(e.target.value);
@@ -243,113 +210,15 @@ export function Schedule({ full = false }: { full?: boolean }) {
       reset={reset}
     />
   );
-  if (!full)
-    return (
-      <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 p-4 sm:p-5">
-          <h2 className="text-base font-semibold tracking-tight sm:text-[17px]">
-            Today’s appointments
-          </h2>
-          {select}
-        </div>
-        {table(rows)}
-      </Card>
-    );
   return (
-    <>
-      <PageHeader
-        title="Appointments"
-        description="Fictional schedule preview. Booking and editing are unavailable."
-        actions={<Badge tone="teal">Demo data</Badge>}
-      />
-      <Card className="mb-5 p-4 sm:p-5">
-        <FormLayout onSubmit={(e) => e.preventDefault()}>
-          <FilterBar className="grid grid-cols-2 [&>label:first-child]:col-span-2 sm:flex sm:[&>label:first-child]:flex-1 sm:[&>label:first-child]:basis-52">
-            <Field label="Search schedule">
-              <span className="relative min-w-0">
-                <Search
-                  className="absolute top-3 left-3 text-muted"
-                  size={16}
-                />
-                <Input
-                  className="pl-9"
-                  type="search"
-                  placeholder="Patient or doctor"
-                  value={query}
-                  onChange={(e) => {
-                    setQuery(e.target.value);
-                    setPage(1);
-                  }}
-                />
-              </span>
-            </Field>
-            <Field label="Date">
-              <DateInput
-                value={date}
-                onChange={(e) => {
-                  setDate(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </Field>
-            <Field label="From time">
-              <TimeInput
-                value={time}
-                onChange={(e) => {
-                  setTime(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </Field>
-            <Field label="Status">{select}</Field>
-            <Button
-              variant="ghost"
-              className="justify-self-start"
-              disabled={!dirty}
-              onClick={() => setConfirm(true)}
-            >
-              <RotateCcw size={15} />
-              Reset
-            </Button>
-          </FilterBar>
-        </FormLayout>
-      </Card>
-      <Tabs
-        label="Schedule view"
-        value={tab}
-        onChange={(value) => {
-          setTab(value);
-          setPage(1);
-        }}
-        items={[
-          {
-            label: "All visits",
-            value: "all",
-            content: <Card className="overflow-hidden">{table(rows)}</Card>,
-          },
-          {
-            label: "Active visits",
-            value: "active",
-            content: (
-              <Card className="overflow-hidden">
-                {table(
-                  rows.filter(
-                    (v) => !["Completed", "Cancelled"].includes(v.status),
-                  ),
-                )}
-              </Card>
-            ),
-          },
-        ]}
-      />
-      <ConfirmDialog
-        open={confirm}
-        onClose={() => setConfirm(false)}
-        title="Reset schedule filters?"
-        description="This clears your search and shows all visits for today."
-        confirmLabel="Reset filters"
-        onConfirm={reset}
-      />
-    </>
+    <Card className="overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 p-4 sm:p-5">
+        <h2 className="text-base font-semibold tracking-tight sm:text-[17px]">
+          Today’s appointments
+        </h2>
+        {select}
+      </div>
+      {table(rows)}
+    </Card>
   );
 }

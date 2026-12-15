@@ -13,7 +13,7 @@ import { MotionConfig } from "framer-motion";
 
 import { Skeleton } from "./components/ui";
 import { Dashboard } from "./preview/Dashboard";
-import { Schedule } from "./preview/Schedule";
+
 import { modules, destinations } from "./navigation";
 import "@fontsource-variable/inter";
 import "./styles.css";
@@ -22,6 +22,8 @@ import { StaffAccess } from "./StaffAccess";
 import { AuthProvider, Protected, useSession } from "./auth";
 import { Assigned } from "./Assigned";
 import type { Destination } from "./navigation";
+const Doctors = lazy(() => import("./opd/Doctors"));
+const Appointments = lazy(() => import("./opd/Appointments"));
 const Patients = lazy(() => import("./patients/Patients"));
 const Users = lazy(() => import("./Users").then((m) => ({ default: m.Users })));
 function Module({ page }: { page: Destination }) {
@@ -29,12 +31,10 @@ function Module({ page }: { page: Destination }) {
   if (page.path === "/dashboard") return <Dashboard />;
   if (page.path === "/patients") return <Patients />;
   if (page.path === "/users") return <Users />;
-  if (
-    user.role === "DOCTOR" &&
-    ["/appointments", "/consultations"].includes(page.path)
-  )
+  if (user.role === "DOCTOR" && page.path === "/consultations")
     return <Assigned path={page.path} key={page.path} />;
-  if (page.path === "/appointments") return <Schedule full />;
+  if (page.path === "/appointments") return <Appointments />;
+  if (page.path === "/doctors") return <Doctors />;
   return <Placeholder page={page} />;
 }
 const Shell = lazy(() => import("./Shell").then((m) => ({ default: m.Shell })));

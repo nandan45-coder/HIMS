@@ -42,7 +42,7 @@ export const groups: { title: string; links: Destination[] }[] = [
         title: "Appointments",
         path: "/appointments",
         icon: CalendarDays,
-        description: "Browse the fictional schedule.",
+        description: "Book outpatient visits and review daily schedules.",
       },
       {
         title: "Doctors",

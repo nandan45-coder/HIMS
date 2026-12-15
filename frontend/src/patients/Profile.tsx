@@ -221,6 +221,13 @@ export function Profile({ id }: { id: string }) {
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
+              {!p.archivedAt && permissions.includes("appointments.manage") && (
+                <Button asChild variant="outline">
+                  <Link to={"/appointments?book=" + p.id}>
+                    Book appointment
+                  </Link>
+                </Button>
+              )}
               {permissions.includes("patients.archive") && (
                 <Button
                   variant="outline"

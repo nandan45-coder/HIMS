@@ -1,6 +1,6 @@
 # HIMS · local development foundation
 
-This repository contains the first four stages of a hospital information management assessment. Use fictional data only. The application is for evaluation and must never be used for clinical decisions.
+This repository contains the first five stages of a hospital information management assessment. Use fictional data only. The application is for evaluation and must never be used for clinical decisions.
 
 Open the [dashboard](http://127.0.0.1:5173/dashboard) to explore the staff workspace. The [system status](http://127.0.0.1:5173/status) page checks the React app, Express API and database every minute and when you press Refresh. [Swagger UI](http://127.0.0.1:4000/api/v1/docs/) documents the API.
 
@@ -12,17 +12,17 @@ Each role has a distinct generated demo password. Reseeding preserves existing r
 
 | Role      | Access in this stage                                                                  | Permissions reserved for upcoming workflows                             |
 | --------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| ADMIN     | All sections, staff management and demo schedule                                      | All administration, hospital operations and audited discharge overrides |
-| RECEPTION | Patients, appointment preview and doctor directory                                    | Registration and appointment management                                 |
+| ADMIN     | Staff, patients, doctor profiles and outpatient scheduling                            | All administration, hospital operations and audited discharge overrides |
+| RECEPTION | Patients, live appointments and read-only doctor directory                            | Further front-desk workflows                                            |
 | DOCTOR    | Read-only appointments and consultations assigned to the linked active doctor profile | Recording assigned visits                                               |
 | NURSE     | Admissions and beds section                                                           | Inpatient assistance                                                    |
 | BILLING   | Billing and payments section                                                          | Invoices and payment verification                                       |
 | LAB       | Account and empty workspace only                                                      | No lab record access until a lab module exists                          |
 
-All roles can sign out and change their own password. Hospital access is fixed on the server using `HOSPITAL_SLUG` (default `demo`). The server reads the staff role and active flag for every protected request and returns the allowed permissions for page navigation. Public endpoints include system health and API documentation. A doctor account without a linked profile has an empty assigned list. The seed links the demo doctor. Profile management is a future module.
+All roles can sign out and change their own password. Hospital access is fixed on the server using `HOSPITAL_SLUG` (default `demo`). The server reads the staff role and active flag for every protected request and returns the allowed permissions for page navigation. Public endpoints include system health and API documentation. A doctor account without a linked profile has an empty assigned list. The seed links the demo doctor. Admin can select an unlinked doctor account when creating a new profile.
 
 - `/users` supports search, creation, role changes, deactivation, reactivation and administrator-confirmed password resets. Self-administration is blocked. A temporary password is shown once. Share it privately. The recipient must replace it via `/change-password` before using other protected endpoints.
-- The dashboard and general appointment schedule use clearly labeled fictional preview data. Doctor lists read the database. Unfinished modules and notifications retain placeholders.
+- The dashboard retains clearly labeled fictional preview data. The Doctors and Appointments pages read the database. Unfinished modules and notifications retain placeholders.
 - Sessions expire after eight hours. PostgreSQL stores a digest of the random session ID. The browser uses an HttpOnly, SameSite=Strict cookie. Mutations require JSON and the `X-HIMS-Request` header set to `1`. Authenticated writes additionally require `X-CSRF-Token` from the current session. See Swagger for endpoint details. Sign-out revokes the current session. Password, role and activation changes revoke all sessions for that account.
 - Authentication attempts, denied permissions, staff administration and password changes write to `AuditLog`. Failed sign-in limits are in memory per API process and IP. Use a shared limiter and configure trusted proxies explicitly before scaling out.
 - For production, exclude the demo seed and local Compose configuration. Set `NODE_ENV=production`, an HTTPS `APP_ORIGIN` and the appropriate tenant slug. Production requires Secure cookies and rejects unchanged demo passwords. Provision separate staff accounts, remove demo accounts and data, rotate secrets and review deployment security before any real use.
@@ -36,10 +36,20 @@ The navigation registry lives in `frontend/src/navigation.ts`. Shared components
 1. Sign in as Admin or Reception and open [Patients](http://127.0.0.1:5173/patients). Search by name, phone or UHID. Try `DEMO-001`, change the gender or status filter and page through results.
 2. Select **Register patient**. Enter a fictional full name, birth date, gender and phone. Phone numbers take 7 to 15 digits. Address, emergency contact name and contact phone are optional. The form calculates age from the birth date.
 3. Save and check the new profile. Refresh to verify persistence. Edit a field and save again. The UHID stays the same. A matching name, date of birth and phone will lead to the existing record, including archived records.
-4. Review appointments and admissions. Admin can also read consultations, bills, payments and discharge history. History tabs show only saved records linked to this patient. The schedule preview does not populate them.
+4. Review appointments and admissions. Admin can also read consultations, bills, payments and discharge history. History tabs show only saved records linked to this patient. Appointments booked in the live schedule appear in the patient history.
 5. As Admin, confirm **Archive**, then use the Archived filter to find the patient and **Restore** to return them to the active list. Open appointments and admissions block archiving.
 
-The API uses the signed-in hospital for every request under `/api/v1/patients`. PostgreSQL serializes registrations per hospital. The counter, new patient and audit entry commit together. New UHIDs start at `PAT-000001` on a fresh database. Gaps are expected after automated tests. Future booking and admission operations must reference the existing patient ID and hospital ID.
+The API uses the signed-in hospital for every request under `/api/v1/patients`. PostgreSQL serializes registrations per hospital. The counter, new patient and audit entry commit together. New UHIDs start at `PAT-000001` on a fresh database. Gaps are expected after automated tests. Booking references the existing patient ID and hospital ID. Future admission operations must do the same.
+
+## Doctors and outpatient appointments
+
+1. As Admin, open [Doctors](http://127.0.0.1:5173/doctors). Search, filter by department or status, and open a profile. Add a fictional doctor with a phone, specialty, working days, hours and slot length. Email and sign-in account are optional. Linking an existing doctor account at creation grants that account access to visits assigned to the new doctor.
+2. Select **Schedule** or use **Book appointment** from a patient profile. Admin and Reception can also open [Appointments](http://127.0.0.1:5173/appointments) and search for an active patient by name, UHID or phone. Select a department, doctor, date, available time and reason. No new patient is created.
+3. The day schedule uses India Standard Time. Use the date controls or **All dates**, then filter by patient name or UHID, department, doctor and status. A signed-in doctor sees only their own visits and can open visit details.
+4. Open a booking and confirm each change. The sequence is Booked → Confirmed → Checked in → Completed. Booked and confirmed visits can be cancelled. Cancellation releases the slot immediately. Completed and cancelled visits are final. Check the patient’s Appointments tab after refreshing.
+5. Admin can edit a profile and deactivate or reactivate a doctor after confirmation. Active visits and admissions block deactivation. A future active visit must still fit the updated hours and department.
+
+Each doctor uses one recurring shift across selected weekdays and a fixed slot length of 15, 20, 30, 45 or 60 minutes. The API generates future slots in IST and stores timestamps in PostgreSQL. Booking locks the doctor and patient rows, verifies the slot again and writes an audit entry in the same transaction. A database exclusion constraint independently prevents overlapping active visits. The appointment retains its original department. Status updates lock the visit and record the actor and old and new states.
 
 ## Quick start
 
@@ -114,7 +124,7 @@ A missing demo hospital or failed database connection returns HTTP 503 with erro
 
 ## Database design
 
-The seed adds one fictional hospital, 12 fictional patients with UHIDs `DEMO-001` through `DEMO-012`, a doctor, a ward and two beds. Repeating it preserves existing records. It also seeds six fictional staff accounts using Argon2id password hashes. It creates no clinical notes or payment activity.
+The seed adds one fictional hospital, 12 fictional patients with UHIDs `DEMO-001` through `DEMO-012`, three doctors, a ward and two beds. Repeating it preserves existing records. It also seeds six fictional staff accounts using Argon2id password hashes. It creates no clinical notes or payment activity.
 
 Hospital-owned rows use `hospitalId` and composite foreign keys to prevent cross-hospital references. The consultation references its appointment, which identifies the patient and doctor. A bill may stand alone or reference an admission for that same patient. Amounts use PostgreSQL decimals.
 
@@ -152,6 +162,6 @@ Use `npm run format` to apply Prettier. For host-side development in a writable 
 
 ## Scope
 
-This stage includes the staff workspace, authentication, user administration, patient management, local status page, API and database. Booking, consultation entry, admissions, billing, payment verification, discharge and production deployment are future stages. The database constraints alone do not authorize access or implement those workflows. The local Compose setup automatically seeds fictional records and is unsuitable for production.
+This stage includes the staff workspace, authentication, user administration, patient management, doctor profiles, OPD scheduling, local status page, API and database. Consultation entry, admissions, billing, payment verification, discharge and production deployment are future stages. The database constraints alone do not authorize access or implement those workflows. The local Compose setup automatically seeds fictional records and is unsuitable for production.
 
 The foundation was developed with OpenAI Codex. Dependencies and versions are recorded in the npm manifests and lockfile.

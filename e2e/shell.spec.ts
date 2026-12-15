@@ -85,9 +85,7 @@ test("preview navigation, notifications and keyboard page search", async ({
   await search.fill("doc");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/doctors/);
-  await expect(
-    page.getByText("This module is still in development."),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add doctor" })).toBeVisible();
   await page.getByRole("button", { name: "User menu" }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/login/);
@@ -138,21 +136,21 @@ test("preview detail drawer, pagination, status and ward selection", async ({
   await expect(button).toBeFocused();
 });
 
-test("filters, tabs, reset confirmation and feedback", async ({ page }) => {
+test("day navigation, live schedule filters, tabs and reset", async ({
+  page,
+}) => {
   await page.goto("/appointments");
-  await page.getByRole("tab", { name: "Active visits" }).click();
-  await expect(page.getByText("1–5 of 10")).toBeVisible();
-  await page.getByLabel("From time").fill("15:00");
-  await expect(page.locator("tbody tr")).toHaveCount(2);
-  await page.getByLabel("Search schedule").fill("Anjali");
-  await expect(page.locator("tbody tr")).toHaveCount(1);
-  await page.getByLabel("Date", { exact: true }).fill("2001-01-01");
+  const date = page.getByLabel("Date", { exact: true });
+  await date.fill("2001-01-01");
+  await page.getByRole("button", { name: "Next day" }).click();
+  await expect(date).toHaveValue("2001-01-02");
+  await page.getByLabel("Search schedule").fill("No matching patient");
+  await page.getByLabel("Filter by status").selectOption("CANCELLED");
   await expect(page.getByText("No appointments found")).toBeVisible();
+  await page.getByRole("tab", { name: "All dates" }).click();
+  await expect(date).toHaveCount(0);
   await page.getByRole("button", { name: "Reset", exact: true }).click();
-  await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(page.getByLabel("Search schedule")).toHaveValue("Anjali");
-  await page.getByRole("button", { name: "Reset", exact: true }).click();
-  await page.getByRole("button", { name: "Reset filters" }).click();
   await expect(page.getByText("Schedule filters cleared")).toBeVisible();
-  await expect(page.getByText("1–5 of 12")).toBeVisible();
+  await expect(page.getByLabel("Search schedule")).toHaveValue("");
+  await expect(page.getByLabel("Filter by status")).toHaveValue("");
 });

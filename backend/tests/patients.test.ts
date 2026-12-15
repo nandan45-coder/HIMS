@@ -1,15 +1,8 @@
-import { randomBytes, randomUUID } from "node:crypto";
-import request from "supertest";
-import { beforeAll, afterAll, it, expect, vi } from "vitest";
-import { createApp } from "../src/app.js";
+import { it, expect, vi } from "vitest";
 import { db } from "../src/db.js";
-import { cookie, digest, tenantSlug } from "../src/modules/auth/access.js";
 import { sections, patientSchema } from "../../shared/patients.js";
-
+import { api, hospitalId, other, headers } from "./tenant.js";
 vi.hoisted(() => vi.stubEnv("HOSPITAL_SLUG", crypto.randomUUID()));
-const hospitalId = randomUUID(),
-  other = randomUUID();
-const api = request(createApp());
 const base = "/api/v1/patients";
 const sample = {
   fullName: "Test Patient",
@@ -17,67 +10,6 @@ const sample = {
   phone: "+1 (202) 555-0116",
   gender: "Female",
 };
-const tokens = {
-  ADMIN: randomBytes(32).toString("base64url"),
-  RECEPTION: randomBytes(32).toString("base64url"),
-  LAB: randomBytes(32).toString("base64url"),
-};
-function headers(role: keyof typeof tokens = "ADMIN") {
-  const token = tokens[role];
-  return {
-    Cookie: cookie + "=" + token,
-    "X-HIMS-Request": "1",
-    "X-CSRF-Token": digest("csrf:" + token),
-  };
-}
-beforeAll(async () => {
-  await db.hospital.createMany({
-    data: [
-      { id: hospitalId, slug: tenantSlug, name: "Test directory" },
-      { id: other, slug: other, name: "Separate test hospital" },
-    ],
-  });
-  for (const role of Object.keys(tokens) as (keyof typeof tokens)[]) {
-    const user = await db.user.create({
-      data: {
-        role,
-        hospitalId,
-        name: role,
-        email: role.toLowerCase() + "@example.invalid",
-        passwordHash: "disabled",
-      },
-    });
-    await db.session.create({
-      data: {
-        hospitalId,
-        userId: user.id,
-        tokenHash: digest(tokens[role]),
-        expiresAt: new Date(Date.now() + 600000),
-      },
-    });
-  }
-});
-afterAll(async () => {
-  const where = { hospitalId: { in: [hospitalId, other] } };
-  await db.$transaction([
-    db.auditLog.deleteMany({ where }),
-    db.session.deleteMany({ where }),
-    db.payment.deleteMany({ where }),
-    db.bill.deleteMany({ where }),
-    db.discharge.deleteMany({ where }),
-    db.admission.deleteMany({ where }),
-    db.bed.deleteMany({ where }),
-    db.ward.deleteMany({ where }),
-    db.consultation.deleteMany({ where }),
-    db.appointment.deleteMany({ where }),
-    db.doctor.deleteMany({ where }),
-    db.patient.deleteMany({ where }),
-    db.user.deleteMany({ where }),
-    db.hospital.deleteMany({ where: { id: where.hospitalId } }),
-  ]);
-  await db.$disconnect();
-  vi.unstubAllEnvs();
-});
 async function register(fullName: string) {
   const result = await api
     .post(base)

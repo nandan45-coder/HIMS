@@ -1,5 +1,7 @@
+import { standardHours } from "../../shared/opd.js";
 import { createHmac } from "node:crypto";
 import { hashPassword } from "../src/modules/auth/passwords.js";
+import { Prisma } from "../generated/prisma/client.js";
 import { db } from "../src/db.js";
 
 async function seed() {
@@ -104,6 +106,58 @@ async function seed() {
         specialty: "General Medicine",
       },
     });
+    await tx.doctor.updateMany({
+      where: {
+        hospitalId,
+        id: doctorId,
+        availability: { equals: Prisma.DbNull },
+      },
+      data: {
+        availability: standardHours,
+      },
+    });
+    await tx.doctor.updateMany({
+      where: { hospitalId, id: doctorId, phone: null, email: null },
+      data: {
+        phone: "+12025550121",
+        email: "arun@demo.invalid",
+      },
+    });
+    await tx.doctor.createMany({
+      skipDuplicates: true,
+      data: [
+        {
+          id: "3de373eb-c95d-4038-98fa-ad55ab28cc38",
+          name: "Dr. Kavya Rao",
+          department: "Paediatrics",
+          specialty: "General Paediatrics",
+          phone: "+12025550122",
+          email: "kavya@demo.invalid",
+          hospitalId,
+          availability: {
+            ...standardHours,
+            start: "10:00",
+            end: "16:00",
+            duration: 20,
+          },
+        },
+        {
+          id: "f5bffccd-d5a7-48fb-bda6-68d6dd2996d9",
+          name: "Dr. Dev Shah",
+          department: "Outpatient",
+          specialty: "Family Medicine",
+          phone: "+12025550123",
+          email: "dev@demo.invalid",
+          hospitalId,
+          availability: {
+            ...standardHours,
+            days: [0, 2, 3, 4, 5],
+            start: "12:00",
+            end: "19:00",
+          },
+        },
+      ],
+    });
     for (const account of staff) {
       const user = await tx.user.upsert({
         where: { hospitalId_email: { hospitalId, email: account.email } },
@@ -122,7 +176,7 @@ async function seed() {
     }
   });
   console.log(
-    "Fictional demo hospital, patients, doctor, ward, two beds and six staff accounts ready.",
+    "Fictional demo hospital, patients, three doctors, ward, two beds and six staff accounts ready.",
   );
 }
 try {
