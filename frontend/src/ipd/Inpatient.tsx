@@ -383,6 +383,13 @@ export function Detail({
             ) : (
               <span>{r.patient.uhid}</span>
             )}
+            {admin && r.status === "ADMITTED" && (
+              <Button asChild variant="outline" size="sm" className="ml-3">
+                <Link to={"/billing?new=1&patient=" + r.patient.id}>
+                  New invoice
+                </Link>
+              </Button>
+            )}
           </div>
           <dl className="grid gap-4">
             {[

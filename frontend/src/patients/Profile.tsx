@@ -139,6 +139,14 @@ function History({ id, section }: { id: string; section: Section }) {
             </time>
           </div>
           {!!row.details.length && <Details items={row.details} />}
+          {section === "bills" && (
+            <Link
+              className="w-fit text-sm font-semibold text-sea hover:underline"
+              to={"/billing?invoice=" + row.id}
+            >
+              View invoice
+            </Link>
+          )}
           {row.appointmentId && (
             <Link
               className="w-fit text-sm font-semibold text-sea hover:underline"
@@ -239,6 +247,11 @@ export function Profile({ id }: { id: string }) {
               {!p.archivedAt && permissions.includes("admissions.manage") && (
                 <Button asChild variant="outline">
                   <Link to={"/admissions?admit=" + p.id}>Admit patient</Link>
+                </Button>
+              )}
+              {!p.archivedAt && permissions.includes("billing.manage") && (
+                <Button asChild variant="outline">
+                  <Link to={"/billing?new=1&patient=" + p.id}>New invoice</Link>
                 </Button>
               )}
               {permissions.includes("patients.archive") && (

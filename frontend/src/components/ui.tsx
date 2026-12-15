@@ -252,7 +252,8 @@ export function Pagination({
       className="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-[13px] text-muted"
     >
       <span aria-live="polite">
-        {(page - 1) * size + 1}–{Math.min(page * size, total)} of {total}
+        {total ? (page - 1) * size + 1 : 0}–{Math.min(page * size, total)} of{" "}
+        {total}
       </span>
       <div className="flex gap-2">
         <Button

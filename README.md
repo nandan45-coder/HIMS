@@ -1,6 +1,6 @@
 # HIMS · local development foundation
 
-This repository contains the first seven stages of a hospital information management assessment. Use fictional data only. The application is for evaluation and must never be used for clinical decisions.
+This repository contains the first eight stages of a hospital information management assessment. Use fictional data only. The application is for evaluation and must never be used for clinical decisions.
 
 Open the [dashboard](http://127.0.0.1:5173/dashboard) to explore the staff workspace. The [system status](http://127.0.0.1:5173/status) page checks the React app, Express API and database every minute and when you press Refresh. [Swagger UI](http://127.0.0.1:4000/api/v1/docs/) documents the API.
 
@@ -10,14 +10,14 @@ Open [staff login](http://127.0.0.1:5173/login). Run the setup command below onc
 
 Each role has a distinct generated demo password. Reseeding preserves existing roles, account status and password changes. The private instructions contain the initial credentials only. If changed, use the current password or ask a different administrator to reset it. Test suites assume the original seeded identities and passwords in an isolated local demo database.
 
-| Role      | Access in this stage                                                     | Permissions reserved for upcoming workflows                             |
-| --------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| ADMIN     | Staff, patients, doctors, OPD, consultations, admissions and wards       | All administration, hospital operations and audited discharge overrides |
-| RECEPTION | Patients, live appointments and read-only doctor directory               | Further front-desk workflows                                            |
-| DOCTOR    | Assigned visits, consultation drafts, completion and printable summaries | Future clinical workflows                                               |
-| NURSE     | Inpatients, bed allocation and cleaning                                  | Inpatient assistance                                                    |
-| BILLING   | Billing and payments section                                             | Invoices and payment verification                                       |
-| LAB       | Account and empty workspace only                                         | No lab record access until a lab module exists                          |
+| Role      | Access in this stage                                                       | Permissions reserved for upcoming workflows                             |
+| --------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| ADMIN     | Staff, patients, doctors, OPD, consultations, IPD, billing and settings    | All administration, hospital operations and audited discharge overrides |
+| RECEPTION | Patients, appointments, doctor directory, invoices and transfer submission | Further front-desk workflows                                            |
+| DOCTOR    | Assigned visits, consultation drafts, completion and printable summaries   | Future clinical workflows                                               |
+| NURSE     | Inpatients, bed allocation and cleaning                                    | Inpatient assistance                                                    |
+| BILLING   | Invoices, UPI submissions, verification, payment history and receipts      | Financial reporting                                                     |
+| LAB       | Account and empty workspace only                                           | No lab record access until a lab module exists                          |
 
 All roles can sign out and change their own password. Hospital access is fixed on the server using `HOSPITAL_SLUG` (default `demo`). The server reads the staff role and active flag for every protected request and returns the allowed permissions for page navigation. Public endpoints include system health and API documentation. A doctor account without a linked profile has an empty assigned list. The seed links the demo doctor. Admin can select an unlinked doctor account when creating a new profile.
 
@@ -69,6 +69,17 @@ The API at `/api/v1/consultations` resolves the patient and doctor through the a
 4. Admin and Nurse can move unoccupied beds between Available and Cleaning. Only Admin can move beds into or out of Maintenance. No manual action can release an occupied bed.
 
 The API under `/api/v1/admissions` scopes all operations to the signed-in hospital. Row locks, partial unique indexes and database triggers keep the bed assignment and occupancy in one transaction. A finalized `Discharge` record closes the admission and releases the bed in that transaction. A rollback leaves the bed occupied. The discharge screen and financial checks belong to later stages. Until then use fictional records for testing and expect assigned beds to remain occupied.
+
+## Billing and manual UPI verification
+
+1. Sign in as Admin and open [Hospital Settings](http://127.0.0.1:5173/settings). Confirm the six sample rates. UPI starts disabled. For local evaluation use a fictional payee and a non-routable test address such as `demo@invalid`. Never send real money. Saving both fields enables the invoice QR. An optional static QR must encode the same UPI address and omit the amount. Clear both fields and remove the uploaded image to disable the instructions.
+2. As Billing or Admin, go to [Billing & Payments](http://127.0.0.1:5173/billing) and choose **New invoice**. Select an active patient by name or UHID. The current admission is selected when present. Use the outpatient option for a separate visit. Admin can also start from the patient profile or active admission. Choose the categories, descriptions, units, prices, discount and optional tax, then **Issue invoice**. Add all lines before issuing. Issue another invoice for subsequent charges.
+3. The server computes in integer paise and stores decimal INR. It subtracts the fixed discount from the subtotal, applies the percentage to the remainder and rounds tax once to the nearest paise, half up. A positive total is required. The issued invoice and each verified receipt support **Print / Save PDF** through the browser print dialog.
+4. Reception can find an invoice and submit the patient’s UPI transfer on their behalf. Billing and Admin can also submit. The generated QR includes the hospital payee, current outstanding balance and invoice reference using the [UPI URI parameters](https://developers.google.com/pay/india/api/android/in-app-payments). The uploaded QR, if configured, is a separate option for manual amount entry. There is no gateway, bank lookup, automatic collection or payment callback.
+5. Use **Submit transfer** for a fictional partial or full amount, date and unique reference (6–40 letters or digits). Optional PNG or JPEG images up to 5 MB are resized in the browser. The API validates and re-encodes bounded PNGs, storing up to 512 KiB per image in PostgreSQL. Only reviewers can retrieve transfer screenshots. These images and UTRs alone cannot prove payment.
+6. As Billing or Admin, open **Verification queue** and select **Review**. Compare the UTR, date and amount against the hospital's bank or UPI records. For evaluation use simulated records. Confirm the check and give a reason for approval or rejection. **View receipt** shows the verified amount and the balance immediately after posting. Use **Payment history** for previous decisions.
+
+The `/api/v1/billing` routes use the signed-in hospital. A submitted transfer remains `VERIFICATION_REQUIRED` until reviewed. A rejected claim stays `REJECTED` with its reference reserved. Reference uniqueness is case insensitive within each hospital. Only `VERIFIED` amounts count toward `UNPAID`, `PARTIALLY_PAID` or `PAID` invoice balances. Approval locks the invoice, checks the current balance again and commits the payment, receipt, balance and audit entry together. An excess claim cannot be approved. Credit and refunds are outside this workflow. Tests consume invoice numbers, so gaps are expected.
 
 ## Quick start
 
@@ -181,6 +192,6 @@ Use `npm run format` to apply Prettier. For host-side development in a writable 
 
 ## Scope
 
-This stage includes the staff workspace, authentication, user administration, patient management, doctor profiles, OPD scheduling, consultation records, inpatient admissions, wards, beds, local status page, API and database. Billing, payment verification, the discharge workflow and production deployment are future stages. The database constraints alone do not authorize access or implement those workflows. The local Compose setup automatically seeds fictional records and is unsuitable for production.
+This stage includes the staff workspace, authentication, user administration, patient management, doctor profiles, OPD scheduling, consultation records, inpatient admissions, wards, beds, invoices, manual UPI verification, payment settings, local status page, API and database. The discharge workflow and production deployment are future stages. The database constraints alone do not authorize access or implement those workflows. The local Compose setup automatically seeds fictional records and is unsuitable for production.
 
 The foundation was developed with OpenAI Codex. Dependencies and versions are recorded in the npm manifests and lockfile.

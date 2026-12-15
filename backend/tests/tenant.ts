@@ -13,6 +13,7 @@ const tokens = {
   RECEPTION: randomBytes(32).toString("base64url"),
   DOCTOR: randomBytes(32).toString("base64url"),
   NURSE: randomBytes(32).toString("base64url"),
+  BILLING: randomBytes(32).toString("base64url"),
   LAB: randomBytes(32).toString("base64url"),
 };
 export function headers(role: keyof typeof tokens = "ADMIN") {
@@ -56,6 +57,7 @@ afterAll(async () => {
     db.auditLog.deleteMany({ where }),
     db.session.deleteMany({ where }),
     db.payment.deleteMany({ where }),
+    db.billItem.deleteMany({ where }),
     db.bill.deleteMany({ where }),
     db.discharge.deleteMany({ where }),
     db.admission.deleteMany({ where }),

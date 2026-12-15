@@ -33,7 +33,15 @@ export function audit(
   tx: Prisma.TransactionClient,
   user: Staff,
   entityType:
-    "Doctor" | "Appointment" | "Consultation" | "Ward" | "Bed" | "Admission",
+    | "Doctor"
+    | "Appointment"
+    | "Consultation"
+    | "Ward"
+    | "Bed"
+    | "Admission"
+    | "Bill"
+    | "Payment"
+    | "Hospital",
   entityId: string,
   action: string,
   metadata?: Prisma.InputJsonObject,

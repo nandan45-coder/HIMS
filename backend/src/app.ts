@@ -9,6 +9,7 @@ import { doctorsRouter } from "./modules/opd/doctors.js";
 import { appointmentsRouter } from "./modules/opd/appointments.js";
 import { consultationsRouter } from "./modules/consultations/routes.js";
 import { ipdRouter } from "./modules/ipd/routes.js";
+import { billingRouter } from "./modules/billing/routes.js";
 import { patientsRouter } from "./modules/patients/routes.js";
 import { assignedRouter } from "./modules/auth/assigned.js";
 import { openapi } from "./modules/health/openapi.js";
@@ -45,6 +46,7 @@ export function createApp(check = checkDatabase) {
     );
     next();
   });
+  app.use("/api/v1/billing", billingRouter);
   app.use(express.json({ limit: "100kb" }));
   app.use("/api/v1", healthRouter(check));
   app.use("/api/v1/auth", authRouter);

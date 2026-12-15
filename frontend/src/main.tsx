@@ -23,6 +23,8 @@ import { AuthProvider, Protected } from "./auth";
 const Consultations = lazy(() => import("./consultations/Consultations"));
 import type { Destination } from "./navigation";
 const Admissions = lazy(() => import("./ipd/Admissions"));
+const Billing = lazy(() => import("./billing/Billing"));
+const Settings = lazy(() => import("./billing/Settings"));
 const Doctors = lazy(() => import("./opd/Doctors"));
 const Appointments = lazy(() => import("./opd/Appointments"));
 const Patients = lazy(() => import("./patients/Patients"));
@@ -30,6 +32,8 @@ const Users = lazy(() => import("./Users").then((m) => ({ default: m.Users })));
 function Module({ page }: { page: Destination }) {
   if (page.path === "/dashboard") return <Dashboard />;
   if (page.path === "/admissions") return <Admissions />;
+  if (page.path === "/billing") return <Billing />;
+  if (page.path === "/settings") return <Settings />;
   if (page.path === "/patients") return <Patients />;
   if (page.path === "/users") return <Users />;
   if (page.path === "/consultations") return <Consultations />;

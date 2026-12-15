@@ -33,7 +33,12 @@ const grants = {
     "users.manage",
     "settings.manage",
   ],
-  RECEPTION: ["patients.manage", "appointments.manage", "doctors.read"],
+  RECEPTION: [
+    "patients.manage",
+    "appointments.manage",
+    "doctors.read",
+    "billing.submit",
+  ],
   DOCTOR: ["appointments.assigned", "consultations.assigned"],
   NURSE: ["admissions.assist"],
   BILLING: ["billing.manage", "payments.verify"],

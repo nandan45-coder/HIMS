@@ -133,6 +133,7 @@ export async function getHistory(
           createdAt: true,
           number: true,
           total: true,
+          paid: true,
           status: true,
         },
       });
@@ -141,7 +142,11 @@ export async function getHistory(
         date: r.createdAt.toISOString(),
         title: "Invoice " + r.number,
         status: r.status,
-        details: details(["Total", money(r.total)]),
+        details: details(
+          ["Total", money(r.total)],
+          ["Verified", money(r.paid)],
+          ["Outstanding", money(r.total.minus(r.paid))],
+        ),
       }));
     }
     case "payments": {
@@ -154,6 +159,8 @@ export async function getHistory(
           createdAt: true,
           mode: true,
           amount: true,
+          paymentDate: true,
+          receiptNumber: true,
           status: true,
           bill: { select: { number: true } },
         },
@@ -166,6 +173,8 @@ export async function getHistory(
         details: details(
           ["Invoice", r.bill.number],
           ["Method", r.mode.replaceAll("_", " ")],
+          ["Payment date", r.paymentDate.toISOString().slice(0, 10)],
+          ["Receipt", r.receiptNumber],
         ),
       }));
     }

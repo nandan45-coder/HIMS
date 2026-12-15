@@ -70,6 +70,20 @@ body {
   }
 }
 @media print {
+  body:has(> .billing-print) {
+    background: white;
+    color: black;
+  }
+  body:has(> .billing-print) > :not(.billing-print) {
+    display: none !important;
+  }
+  body > .billing-print {
+    display: block;
+    padding: 6mm;
+  }
+  .billing-print :is(tr, dl, header, footer) {
+    break-inside: avoid;
+  }
   body:has(> .consult-print) {
     background: white;
     color: black;
