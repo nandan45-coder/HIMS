@@ -87,6 +87,7 @@ export const patientSchema = rowSchema.extend({
 export type Patient = z.infer<typeof patientSchema>;
 export type PatientRow = z.infer<typeof rowSchema>;
 export const historyRow = z.object({
+  appointmentId: z.uuid().optional(),
   id: z.uuid(),
   date: z.string(),
   title: z.string(),

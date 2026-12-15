@@ -9,6 +9,15 @@ import {
   type Status,
 } from "../../../../shared/opd.js";
 
+export function visitScope(user: Staff) {
+  const { hospitalId } = user;
+  return {
+    hospitalId,
+    ...(user.role === "DOCTOR"
+      ? { doctor: { hospitalId, userId: user.id, active: true } }
+      : {}),
+  };
+}
 export const active: Status[] = ["BOOKED", "CONFIRMED", "CHECKED_IN"];
 export const paging = {
   page: z.coerce.number().int().min(1).max(100000).default(1),
@@ -23,7 +32,7 @@ export const search = z
 export function audit(
   tx: Prisma.TransactionClient,
   user: Staff,
-  entityType: "Doctor" | "Appointment",
+  entityType: "Doctor" | "Appointment" | "Consultation",
   entityId: string,
   action: string,
   metadata?: Prisma.InputJsonObject,

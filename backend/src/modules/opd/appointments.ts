@@ -7,7 +7,6 @@ import {
   authorize,
   fail,
   protectRequests,
-  type Staff,
 } from "../auth/access.js";
 import {
   bookingInput,
@@ -26,6 +25,7 @@ import {
   search,
   slots,
   windowFor,
+  visitScope,
 } from "./common.js";
 
 const fields = {
@@ -53,15 +53,6 @@ const filters = z.strictObject({
   date: day.optional(),
   status: status.optional(),
 });
-function scope(user: Staff) {
-  const { hospitalId } = user;
-  return {
-    hospitalId,
-    ...(user.role === "DOCTOR"
-      ? { doctor: { hospitalId, userId: user.id, active: true } }
-      : {}),
-  };
-}
 const missing = issue(404, "APPOINTMENT_NOT_FOUND", "Appointment not found.");
 const conflict = issue(
   409,
@@ -93,7 +84,7 @@ appointmentsRouter.get("/", async (req, res) => {
     parsed.data;
   const user = req.identity!.user;
   const where: Prisma.AppointmentWhereInput = {
-    ...scope(user),
+    ...visitScope(user),
     doctorId,
     patientId,
     department,
@@ -128,10 +119,19 @@ appointmentsRouter.get("/", async (req, res) => {
 });
 appointmentsRouter.get("/:id", async (req, res) => {
   const row = await db.appointment.findFirst({
-    where: { ...scope(req.identity!.user), id: req.params.id },
-    select: { ...fields, reason: true },
+    where: { ...visitScope(req.identity!.user), id: req.params.id },
+    select: { ...fields, reason: true, consultation: { select: { id: true } } },
   });
-  respond(res, row ? { data: visit(row) } : missing);
+  if (!row) return respond(res, missing);
+  const { consultation, ...details } = row;
+  const showSummary =
+    row.status === "COMPLETED" && req.identity!.user.role !== "RECEPTION";
+  respond(res, {
+    data: {
+      ...visit(details),
+      ...(showSummary ? { hasConsultation: !!consultation } : {}),
+    },
+  });
 });
 appointmentsRouter.post("/", manage, async (req, res) => {
   const parsed = bookingInput.safeParse(req.body);

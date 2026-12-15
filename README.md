@@ -1,6 +1,6 @@
 # HIMS · local development foundation
 
-This repository contains the first five stages of a hospital information management assessment. Use fictional data only. The application is for evaluation and must never be used for clinical decisions.
+This repository contains the first six stages of a hospital information management assessment. Use fictional data only. The application is for evaluation and must never be used for clinical decisions.
 
 Open the [dashboard](http://127.0.0.1:5173/dashboard) to explore the staff workspace. The [system status](http://127.0.0.1:5173/status) page checks the React app, Express API and database every minute and when you press Refresh. [Swagger UI](http://127.0.0.1:4000/api/v1/docs/) documents the API.
 
@@ -10,14 +10,14 @@ Open [staff login](http://127.0.0.1:5173/login). Run the setup command below onc
 
 Each role has a distinct generated demo password. Reseeding preserves existing roles, account status and password changes. The private instructions contain the initial credentials only. If changed, use the current password or ask a different administrator to reset it. Test suites assume the original seeded identities and passwords in an isolated local demo database.
 
-| Role      | Access in this stage                                                                  | Permissions reserved for upcoming workflows                             |
-| --------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| ADMIN     | Staff, patients, doctor profiles and outpatient scheduling                            | All administration, hospital operations and audited discharge overrides |
-| RECEPTION | Patients, live appointments and read-only doctor directory                            | Further front-desk workflows                                            |
-| DOCTOR    | Read-only appointments and consultations assigned to the linked active doctor profile | Recording assigned visits                                               |
-| NURSE     | Admissions and beds section                                                           | Inpatient assistance                                                    |
-| BILLING   | Billing and payments section                                                          | Invoices and payment verification                                       |
-| LAB       | Account and empty workspace only                                                      | No lab record access until a lab module exists                          |
+| Role      | Access in this stage                                                     | Permissions reserved for upcoming workflows                             |
+| --------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| ADMIN     | Staff, patients, doctors, outpatient scheduling and consultations        | All administration, hospital operations and audited discharge overrides |
+| RECEPTION | Patients, live appointments and read-only doctor directory               | Further front-desk workflows                                            |
+| DOCTOR    | Assigned visits, consultation drafts, completion and printable summaries | Future clinical workflows                                               |
+| NURSE     | Admissions and beds section                                              | Inpatient assistance                                                    |
+| BILLING   | Billing and payments section                                             | Invoices and payment verification                                       |
+| LAB       | Account and empty workspace only                                         | No lab record access until a lab module exists                          |
 
 All roles can sign out and change their own password. Hospital access is fixed on the server using `HOSPITAL_SLUG` (default `demo`). The server reads the staff role and active flag for every protected request and returns the allowed permissions for page navigation. Public endpoints include system health and API documentation. A doctor account without a linked profile has an empty assigned list. The seed links the demo doctor. Admin can select an unlinked doctor account when creating a new profile.
 
@@ -46,10 +46,20 @@ The API uses the signed-in hospital for every request under `/api/v1/patients`. 
 1. As Admin, open [Doctors](http://127.0.0.1:5173/doctors). Search, filter by department or status, and open a profile. Add a fictional doctor with a phone, specialty, working days, hours and slot length. Email and sign-in account are optional. Linking an existing doctor account at creation grants that account access to visits assigned to the new doctor.
 2. Select **Schedule** or use **Book appointment** from a patient profile. Admin and Reception can also open [Appointments](http://127.0.0.1:5173/appointments) and search for an active patient by name, UHID or phone. Select a department, doctor, date, available time and reason. No new patient is created.
 3. The day schedule uses India Standard Time. Use the date controls or **All dates**, then filter by patient name or UHID, department, doctor and status. A signed-in doctor sees only their own visits and can open visit details.
-4. Open a booking and confirm each change. The sequence is Booked → Confirmed → Checked in → Completed. Booked and confirmed visits can be cancelled. Cancellation releases the slot immediately. Completed and cancelled visits are final. Check the patient’s Appointments tab after refreshing.
+4. Open a booking and confirm each change. The sequence is Booked → Confirmed → Checked in → Completed. Only saving a final consultation can complete a checked-in visit. Booked and confirmed visits can be cancelled. Cancellation releases the slot immediately. Completed and cancelled visits are final. Check the patient’s Appointments tab after refreshing.
 5. Admin can edit a profile and deactivate or reactivate a doctor after confirmation. Active visits and admissions block deactivation. A future active visit must still fit the updated hours and department.
 
 Each doctor uses one recurring shift across selected weekdays and a fixed slot length of 15, 20, 30, 45 or 60 minutes. The API generates future slots in IST and stores timestamps in PostgreSQL. Booking locks the doctor and patient rows, verifies the slot again and writes an audit entry in the same transaction. A database exclusion constraint independently prevents overlapping active visits. The appointment retains its original department. Status updates lock the visit and record the actor and old and new states.
+
+## Consultation records
+
+1. Sign in as Admin or Reception and book an existing fictional patient with **Dr. Arun Example (Demo)** in Outpatient. Confirm the visit and check the patient in. Reception cannot read consultation notes or finish the visit.
+2. As the linked Doctor or Admin, open [Consultations](http://127.0.0.1:5173/consultations) and select **Start consultation** on the Waiting tab. The appointment detail drawer also links to this workspace. Doctors can only see visits assigned to their active profile.
+3. Enter fictional text and choose **Save draft**. Return to the Drafts tab and reopen the record. A draft leaves the appointment checked in and stays out of patient history. Save before leaving the page.
+4. Enter symptoms, diagnosis and clinical notes. Advice and prescription items are optional. Every prescription item requires a name and instructions for completion. The application never suggests a diagnosis, advice or prescription.
+5. Choose **Complete visit** and confirm **Save and complete**. The summary is read-only. Open it again from Completed, the appointment drawer or the Admin patient history. **Print summary** opens the browser print dialog for the record alone. All displayed times are IST.
+
+The API at `/api/v1/consultations` resolves the patient and doctor through the appointment. The server locks the appointment and checks the revision to prevent duplicate or stale writes. Final notes, visit status and audit entries commit together. Staff IDs distinguish the original author from the last editor. Earlier records with no known author remain unattributed. The seed intentionally leaves the queue empty until check-in.
 
 ## Quick start
 
@@ -162,6 +172,6 @@ Use `npm run format` to apply Prettier. For host-side development in a writable 
 
 ## Scope
 
-This stage includes the staff workspace, authentication, user administration, patient management, doctor profiles, OPD scheduling, local status page, API and database. Consultation entry, admissions, billing, payment verification, discharge and production deployment are future stages. The database constraints alone do not authorize access or implement those workflows. The local Compose setup automatically seeds fictional records and is unsuitable for production.
+This stage includes the staff workspace, authentication, user administration, patient management, doctor profiles, OPD scheduling, consultation records, local status page, API and database. Admissions, billing, payment verification, discharge and production deployment are future stages. The database constraints alone do not authorize access or implement those workflows. The local Compose setup automatically seeds fictional records and is unsuitable for production.
 
 The foundation was developed with OpenAI Codex. Dependencies and versions are recorded in the npm manifests and lockfile.

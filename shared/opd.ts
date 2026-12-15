@@ -79,7 +79,7 @@ export type Status = z.infer<typeof status>;
 export const transitions: Record<Status, Status[]> = {
   BOOKED: ["CONFIRMED", "CANCELLED"],
   CONFIRMED: ["CHECKED_IN", "CANCELLED"],
-  CHECKED_IN: ["COMPLETED"],
+  CHECKED_IN: [],
   COMPLETED: [],
   CANCELLED: [],
 };
@@ -107,6 +107,7 @@ export const visitSchema = z.object({
   patient: z.object({ id: z.uuid(), fullName: z.string(), uhid: z.string() }),
   doctor: doctorSchema.pick({ id: true, name: true, specialty: true }),
   reason: z.string().nullable().optional(),
+  hasConsultation: z.boolean().optional(),
 });
 export type Visit = z.infer<typeof visitSchema>;
 

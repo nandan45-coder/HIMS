@@ -134,7 +134,7 @@ export const opdPaths = {
   },
   "/appointments/{id}/status": {
     patch: operation(
-      "Confirm, check in, complete or cancel a visit",
+      "Confirm, check in or cancel a visit. Completion requires a consultation.",
       [id],
       z.strictObject({ status }),
     ),

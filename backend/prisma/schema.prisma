@@ -91,23 +91,25 @@ model Hospital {
 }
 
 model User {
-  id                 String      @id @default(uuid()) @db.Uuid
-  hospitalId         String      @db.Uuid
-  hospital           Hospital    @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
-  createdAt          DateTime    @default(now()) @db.Timestamptz(3)
-  updatedAt          DateTime    @updatedAt @db.Timestamptz(3)
-  email              String      @db.VarChar(254)
-  name               String
-  passwordHash       String
-  mustChangePassword Boolean     @default(false)
-  demoPassword       Boolean     @default(false)
-  sessions           Session[]
-  role               Role
-  active             Boolean     @default(true)
-  doctor             Doctor?
-  verifiedPayments   Payment[]
-  overrides          Discharge[]
-  auditLogs          AuditLog[]
+  id                    String         @id @default(uuid()) @db.Uuid
+  hospitalId            String         @db.Uuid
+  hospital              Hospital       @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  createdAt             DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime       @updatedAt @db.Timestamptz(3)
+  email                 String         @db.VarChar(254)
+  name                  String
+  passwordHash          String
+  mustChangePassword    Boolean        @default(false)
+  demoPassword          Boolean        @default(false)
+  sessions              Session[]
+  role                  Role
+  active                Boolean        @default(true)
+  doctor                Doctor?
+  authoredConsultations Consultation[] @relation("ConsultationAuthor")
+  editedConsultations   Consultation[] @relation("ConsultationEditor")
+  verifiedPayments      Payment[]
+  overrides             Discharge[]
+  auditLogs             AuditLog[]
 
   @@unique([hospitalId, email])
   @@unique([hospitalId, id])
@@ -211,6 +213,12 @@ model Consultation {
   notes         String
   advice        String?
   prescription  Json?
+  authorId      String?     @db.Uuid
+  author        User?       @relation("ConsultationAuthor", fields: [hospitalId, authorId], references: [hospitalId, id], onDelete: Restrict)
+  editorId      String?     @db.Uuid
+  editor        User?       @relation("ConsultationEditor", fields: [hospitalId, editorId], references: [hospitalId, id], onDelete: Restrict)
+  revision      Int         @default(1)
+  completedAt   DateTime?   @db.Timestamptz(3)
 
   @@unique([hospitalId, appointmentId])
   @@unique([hospitalId, id])

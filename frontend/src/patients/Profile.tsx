@@ -139,6 +139,14 @@ function History({ id, section }: { id: string; section: Section }) {
             </time>
           </div>
           {!!row.details.length && <Details items={row.details} />}
+          {row.appointmentId && (
+            <Link
+              className="w-fit text-sm font-semibold text-sea hover:underline"
+              to={"/consultations?visit=" + row.appointmentId}
+            >
+              View consultation summary
+            </Link>
+          )}
         </article>
       ))}
       {(page > 1 || data.hasMore) && (

@@ -19,20 +19,18 @@ import "@fontsource-variable/inter";
 import "./styles.css";
 import { Placeholder } from "./Pages";
 import { StaffAccess } from "./StaffAccess";
-import { AuthProvider, Protected, useSession } from "./auth";
-import { Assigned } from "./Assigned";
+import { AuthProvider, Protected } from "./auth";
+const Consultations = lazy(() => import("./consultations/Consultations"));
 import type { Destination } from "./navigation";
 const Doctors = lazy(() => import("./opd/Doctors"));
 const Appointments = lazy(() => import("./opd/Appointments"));
 const Patients = lazy(() => import("./patients/Patients"));
 const Users = lazy(() => import("./Users").then((m) => ({ default: m.Users })));
 function Module({ page }: { page: Destination }) {
-  const { user } = useSession();
   if (page.path === "/dashboard") return <Dashboard />;
   if (page.path === "/patients") return <Patients />;
   if (page.path === "/users") return <Users />;
-  if (user.role === "DOCTOR" && page.path === "/consultations")
-    return <Assigned path={page.path} key={page.path} />;
+  if (page.path === "/consultations") return <Consultations />;
   if (page.path === "/appointments") return <Appointments />;
   if (page.path === "/doctors") return <Doctors />;
   return <Placeholder page={page} />;

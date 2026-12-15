@@ -22,6 +22,14 @@ async function removeFixture(name: string) {
     );
     for (const { id } of found.rows) {
       await client.query(
+        `DELETE FROM "AuditLog" WHERE "entityType"='Consultation' AND "entityId" IN (SELECT c.id FROM "Consultation" c JOIN "Appointment" a ON c."appointmentId"=a.id WHERE a."doctorId"=$1 AND a.reason=$2)`,
+        [id, name],
+      );
+      await client.query(
+        `DELETE FROM "Consultation" WHERE "appointmentId" IN (SELECT id FROM "Appointment" WHERE "doctorId"=$1 AND reason=$2)`,
+        [id, name],
+      );
+      await client.query(
         `DELETE FROM "AuditLog" WHERE ("entityType"='Doctor' AND "entityId"=$1) OR ("entityType"='Appointment' AND "entityId" IN (SELECT id FROM "Appointment" WHERE "doctorId"=$1 AND reason=$2))`,
         [id, name],
       );
@@ -112,10 +120,31 @@ test("doctor profile, patient booking, cancellation, rebooking, completion and d
     }
     await transition("Confirm visit", "Confirmed");
     await transition("Check in", "Checked in");
-    await transition("Complete visit", "Completed");
-    await dialog.getByRole("link", { name: "DEMO-001" }).click();
+    await dialog.getByRole("link", { name: "Open consultation" }).click();
+    await button("Complete visit").click();
+    await expect(
+      page.getByText("Diagnosis required to complete the visit."),
+    ).toBeVisible();
+    await page.getByLabel("Symptoms").fill("Fictional symptoms");
+    await page.getByLabel("Diagnosis").fill("Demo entry");
+    await page.getByLabel("Clinical notes").fill("Fictional note");
+    await button("Complete visit").click();
+    await button("Save and complete").click();
+    await expect(
+      page.getByRole("heading", { name: "Consultation summary" }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: "View patient profile" }).click();
     await page.getByRole("tab", { name: "Appointments" }).click();
     await expect(page.getByRole("tabpanel")).toContainText(name);
+    await page.getByRole("tab", { name: "Consultations" }).click();
+    const entry = page.getByRole("article").filter({ hasText: name });
+    await expect(entry).toContainText("Fictional note");
+    await entry
+      .getByRole("link", { name: "View consultation summary" })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "Consultation summary" }),
+    ).toBeVisible();
     await page.goto("/doctors");
     await find();
     await button("View profile").click();

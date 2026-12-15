@@ -7,6 +7,7 @@ import { authRouter } from "./modules/auth/routes.js";
 import { usersRouter } from "./modules/users/routes.js";
 import { doctorsRouter } from "./modules/opd/doctors.js";
 import { appointmentsRouter } from "./modules/opd/appointments.js";
+import { consultationsRouter } from "./modules/consultations/routes.js";
 import { patientsRouter } from "./modules/patients/routes.js";
 import { assignedRouter } from "./modules/auth/assigned.js";
 import { openapi } from "./modules/health/openapi.js";
@@ -48,6 +49,7 @@ export function createApp(check = checkDatabase) {
   app.use("/api/v1/auth", authRouter);
   app.use("/api/v1/doctors", doctorsRouter);
   app.use("/api/v1/appointments", appointmentsRouter);
+  app.use("/api/v1/consultations", consultationsRouter);
   app.use("/api/v1/patients", patientsRouter);
   app.use("/api/v1/users", usersRouter);
   app.use("/api/v1/assigned", assignedRouter);

@@ -1,3 +1,4 @@
+import { consultationPaths } from "../consultations/openapi.js";
 import { opdPaths } from "../opd/openapi.js";
 import { patientPaths } from "../patients/openapi.js";
 import { staffPaths } from "../auth/openapi.js";
@@ -19,6 +20,7 @@ export const openapi = {
     ...staffPaths,
     ...patientPaths,
     ...opdPaths,
+    ...consultationPaths,
     "/health": {
       get: {
         summary: "Check API and demo database readiness",

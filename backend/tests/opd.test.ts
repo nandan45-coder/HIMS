@@ -166,7 +166,20 @@ it("checks transitions, stores status history and filters saved records", async 
   await change(row.id, "CONFIRMED").expect(200);
   await change(row.id, "CHECKED_IN").expect(200);
   await change(row.id, "CANCELLED").expect(409);
-  await change(row.id, "COMPLETED").expect(200);
+  await change(row.id, "COMPLETED").expect(409);
+  await api
+    .put("/api/v1/consultations/" + row.id)
+    .set(headers())
+    .send({
+      revision: 0,
+      complete: true,
+      symptoms: "Fictional example",
+      diagnosis: "Example only",
+      notes: "Test entry",
+      advice: "",
+      prescription: [],
+    })
+    .expect(200);
   await change(row.id, "BOOKED").expect(409);
   const saved = await api
     .get(visits + "/" + row.id)

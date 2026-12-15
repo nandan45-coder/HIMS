@@ -25,8 +25,11 @@ export function VisitDetail({
   close: () => void;
   changed: () => void;
 }) {
-  const { send } = useAuth(),
-    toast = useToast();
+  const { send, session } = useAuth();
+  const canConsult = session?.permissions.some(
+    (p) => p === "consultations.assigned" || p === "consultations.manage",
+  );
+  const toast = useToast();
   const path = "/appointments/" + id;
   const { data: visit, ...state } = useResource(path, visitSchema);
   const [confirm, setConfirm] = useState<Status>();
@@ -102,6 +105,26 @@ export function VisitDetail({
             ))}
           </dl>
           {error && <Alert error>{error}</Alert>}
+          {canConsult &&
+            (visit.status === "CHECKED_IN" || visit.hasConsultation) && (
+              <Button asChild>
+                <Link to={"/consultations?visit=" + visit.id}>
+                  {visit.status === "COMPLETED"
+                    ? "View consultation summary"
+                    : "Open consultation"}
+                </Link>
+              </Button>
+            )}
+          {canConsult && visit.hasConsultation === false && (
+            <Alert>
+              No consultation was recorded for this earlier appointment.
+            </Alert>
+          )}
+          {!canConsult && visit.status === "CHECKED_IN" && (
+            <Alert>
+              Waiting for the clinician to complete the consultation.
+            </Alert>
+          )}
           {manage && transitions[visit.status].length > 0 && (
             <div className="flex flex-wrap gap-2 border-t border-line pt-5">
               {transitions[visit.status].map((s) => (

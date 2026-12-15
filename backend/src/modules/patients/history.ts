@@ -42,11 +42,15 @@ export async function getHistory(
     case "consultations": {
       const rows = await db.consultation.findMany({
         ...window,
-        where: { hospitalId, appointment: where },
+        where: { hospitalId, appointment: { ...where, status: "COMPLETED" } },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         select: {
           id: true,
           createdAt: true,
+          appointmentId: true,
+          symptoms: true,
+          completedAt: true,
+          author: { select: { name: true } },
           diagnosis: true,
           notes: true,
           advice: true,
@@ -55,11 +59,14 @@ export async function getHistory(
       });
       return rows.map((r) => ({
         id: r.id,
-        date: r.createdAt.toISOString(),
+        appointmentId: r.appointmentId,
+        date: (r.completedAt ?? r.createdAt).toISOString(),
         title: r.appointment.doctor.name,
         details: details(
           ["Diagnosis", r.diagnosis],
+          ["Symptoms", r.symptoms],
           ["Visit notes", r.notes],
+          ["Recorded by", r.author?.name ?? null],
           ["Advice", r.advice],
         ),
       }));
