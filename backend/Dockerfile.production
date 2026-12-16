@@ -3,37 +3,47 @@ FROM node:22-bookworm-slim
 
 # Install required system libraries
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends openssl ca-certificates \
+    && apt-get install -y --no-install-recommends \
+       openssl \
+       ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
-# Temporary build-time URL for Prisma generation.
-# Render's real DATABASE_URL will override this at runtime.
+# Temporary URL used only during Docker build.
+# It does not connect to your real database.
 ENV DATABASE_URL="postgresql://build:build@localhost:5432/build"
 
-# Copy workspace manifests
+# Copy root workspace files
 COPY package.json package-lock.json ./
+
+# Copy workspace package files
 COPY backend/package.json ./backend/package.json
 COPY frontend/package.json ./frontend/package.json
 
-# Install dependencies
-RUN npm ci --include=dev --workspace backend --include-workspace-root --no-audit --no-fund
+# Install backend dependencies
+RUN npm ci \
+    --include=dev \
+    --workspace backend \
+    --include-workspace-root \
+    --no-audit \
+    --no-fund
 
-# Copy backend source and shared code
+# Copy backend source and shared workspace
 COPY backend ./backend
 COPY shared ./shared
 
-# Generate Prisma client and compile TypeScript
-RUN npm run generate -w backend \
+# Generate Prisma client and build backend
+RUN DATABASE_URL="postgresql://build:build@localhost:5432/build" \
+    npm run generate -w backend \
     && npm run build -w backend
 
-# Production server settings
+# Production environment
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
-ENV PORT=4000
+ENV PORT=10000
 
-EXPOSE 4000
+EXPOSE 10000
 
-# Start compiled backend
+# Start the compiled backend
 CMD ["node", "backend/dist/backend/src/server.js"]
