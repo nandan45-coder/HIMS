@@ -14,10 +14,18 @@ const settings = z
     PORT: z.coerce.number().int().positive().default(4000),
   })
   .safeParse(process.env);
-if (!settings.success)
-  throw new Error(
-    "Invalid database or server settings. Run npm run setup and check .env.",
+if (!settings.success) {
+  console.error("ENVIRONMENT VALIDATION ERRORS:");
+
+  console.error(
+    settings.error.issues.map((issue) => ({
+      variable: issue.path.join("."),
+      problem: issue.message,
+    })),
   );
+
+  throw new Error("Invalid environment configuration.");
+}
 const { POSTGRES_PASSWORD, DB_HOST, DB_PORT, HOST, PORT } = settings.data;
 export const databaseUrl = `postgresql://hims:${encodeURIComponent(POSTGRES_PASSWORD)}@${DB_HOST}:${DB_PORT}/hims`;
 export const server = { host: HOST, port: PORT };
